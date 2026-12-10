@@ -283,7 +283,7 @@
         <div class="stat-box hp-box">
           <div class="stat-label">
             <span>PLAYER HP</span>
-            <span id="player-hp-text" class="stat-value">100 / 100</span>
+            <span id="player-hp-text" class="stat-value">30 / 30</span>
           </div>
           <div class="bar-bg">
             <div id="player-hp-bar"></div>
@@ -387,4 +387,8 @@
       let bossImgLoaded = false;
       bossImg.onload = () => { bossImgLoaded = true; };
       bossImg.onerror = () => { bossImgLoaded = false; };
-      bossImg.src =
+      bossImg.src = 'photo2.jpg';
+
+      // ゲーム定数
+      const PLAYER_MAX_HP = 30;
+      const BASE
