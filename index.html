@@ -211,7 +211,7 @@
       transform: scale(0.97);
     }
 
-    /* 80体撃破スキル選択モーダル */
+    /* スキル選択・強化モーダル */
     #skill-modal {
       position: absolute;
       inset: 0;
@@ -229,7 +229,7 @@
     }
 
     #skill-modal h2 {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 900;
       color: #fde047;
       margin-bottom: 6px;
@@ -334,41 +334,19 @@
     <div id="banner"></div>
     <div id="warning">WARNING: BOSS</div>
 
-    <!-- 80体撃破スキル選択 -->
+    <!-- 15体目でスキル選択 / その後30体ごとにスキル強化 -->
     <div id="skill-modal">
-      <h2>80体撃破 特殊武装選択！</h2>
-      <div class="skill-lead">どちらか1つを選択して獲得してください</div>
-      <div class="skill-cards">
-        <button type="button" id="pick-thunder" class="skill-card thunder" onclick="window.chooseSkill('thunder')">
-          <div class="skill-title">
-            <span>⚡ 白倉の雷</span>
-            <span class="skill-tag">連鎖電撃</span>
-          </div>
-          <div class="skill-desc">
-            攻撃力ヒット時などに周囲の敵<strong>最大3体</strong>へ雷連鎖！<br>
-            1体あたり<strong>自機攻撃力の半分（0.5倍）</strong>のダメージを与えます。
-          </div>
-        </button>
-
-        <button type="button" id="pick-missile" class="skill-card missile" onclick="window.chooseSkill('missile')">
-          <div class="skill-title">
-            <span>🚀 白倉のミサイル</span>
-            <span class="skill-tag">約3秒ごと発射</span>
-          </div>
-          <div class="skill-desc">
-            <strong>約3秒ごと</strong>に追尾ミサイルを1発発射！<br>
-            着弾すると<strong>10ダメージ</strong>を与えます。
-          </div>
-        </button>
-      </div>
+      <h2 id="skill-modal-title">15体撃破 特殊武装選択！</h2>
+      <div id="skill-modal-lead" class="skill-lead">どちらか1つを選択して獲得してください</div>
+      <div id="skill-cards" class="skill-cards"></div>
     </div>
 
     <div id="start-screen" class="screen">
       <h1>STAR STRIKER</h1>
       <p>
         左右キー / マウス / タッチドラッグで移動<br>
-        <strong>15体撃破ごと</strong>に攻撃力1.1倍（敵HPは10固定）<br>
-        <strong>30体撃破ごと</strong>に出現数1.3倍 / <strong>80体</strong>で武装選択<br>
+        <strong>15体撃破</strong>でスキル選択 → 以後<strong>30体ごと</strong>に強化<br>
+        <strong>15体ごと</strong>に攻撃力1.1倍 / <strong>30体ごと</strong>に出現数1.3倍<br>
         <strong>150体</strong>撃破で巨大ボス出現！
       </p>
       <button type="button" id="start-btn" class="play-btn" onclick="window.startGame()">GAME START</button>
@@ -395,10 +373,10 @@
     const BOSS_MAX_HP = 300;
     const BOSS_ATK = 100;
     const BOSS_TRIGGER = 150;
-    const SKILL_TRIGGER = 80;
+    const SKILL_FIRST_TRIGGER = 15;
+    const SKILL_UPGRADE_INTERVAL = 30;
     const BOSS_EXTRA_LIMIT = 30;
 
-    // 敵画像（photo.jpg / photo2.jpg）
     const enemyImg = new Image();
     let enemyImgOk = false;
     enemyImg.onload = () => { enemyImgOk = true; };
@@ -416,7 +394,7 @@
       v: i < 40 ? 40 : i < 58 ? 85 : 140
     }));
 
-    let state = 'TITLE'; // 'TITLE' | 'PLAY' | 'SKILL_SELECT' | 'END'
+    let state = 'TITLE'; // 'TITLE' | 'PLAY' | 'SKILL_SELECT' | 'SKILL_UPGRADE' | 'END'
     let lastTs = 0;
 
     let player = {
@@ -443,8 +421,10 @@
     let kills = 0;
     let atkStage = 0;       // 15体ごと
     let spawnStage = 0;     // 30体ごと
-    let skillOffered = false;
+    let skillChosen = false;
+    let nextUpgradeKills = SKILL_FIRST_TRIGGER + SKILL_UPGRADE_INTERVAL; // 45, 75, 105, 135...
     let selectedSkill = null; // null | 'thunder' | 'missile'
+    let skillLevel = 0;     // 1から始まり30体ごとに+1
     let thunderCooldown = 0;
     let missileCooldown = 3.0;
 
@@ -496,6 +476,22 @@
       return Math.pow(1.3, spawnStage);
     }
 
+    // 白倉の雷：Lv1は3体・0.5倍、30体ごと強化で+1体・+0.15倍
+    function getThunderTargetsCount() {
+      return 2 + Math.max(1, skillLevel);
+    }
+    function getThunderDamageMult() {
+      return 0.5 + (Math.max(1, skillLevel) - 1) * 0.15;
+    }
+
+    // 白倉のミサイル：Lv1は1発・10dmg、30体ごと強化で+1発・+5dmg
+    function getMissileCount() {
+      return Math.max(1, skillLevel);
+    }
+    function getMissileDamage() {
+      return 10 + (Math.max(1, skillLevel) - 1) * 5;
+    }
+
     function showBanner(text) {
       bannerTimer = 1.8;
       const bEl = document.getElementById('banner');
@@ -513,9 +509,9 @@
         : `${Math.min(kills, BOSS_TRIGGER)} / ${BOSS_TRIGGER}`;
 
       const skillLabel = selectedSkill === 'thunder'
-        ? ' | ⚡白倉の雷'
+        ? ` | ⚡雷Lv.${skillLevel}`
         : selectedSkill === 'missile'
-          ? ' | 🚀白倉のミサイル'
+          ? ` | 🚀ミサイルLv.${skillLevel}`
           : '';
 
       document.getElementById('stat-sub').textContent =
@@ -561,8 +557,10 @@
       kills = 0;
       atkStage = 0;
       spawnStage = 0;
-      skillOffered = false;
+      skillChosen = false;
+      nextUpgradeKills = SKILL_FIRST_TRIGGER + SKILL_UPGRADE_INTERVAL;
       selectedSkill = null;
+      skillLevel = 0;
       thunderCooldown = 0;
       missileCooldown = 3.0;
 
@@ -579,17 +577,102 @@
       spawnEnemyWave();
     };
 
+    function openSkillSelectModal() {
+      state = 'SKILL_SELECT';
+      document.getElementById('skill-modal-title').textContent = `${SKILL_FIRST_TRIGGER}体撃破 特殊武装選択！`;
+      document.getElementById('skill-modal-lead').textContent = 'どちらか1つを選択して獲得してください';
+      document.getElementById('skill-cards').innerHTML = `
+        <button type="button" class="skill-card thunder" onclick="window.chooseSkill('thunder')">
+          <div class="skill-title">
+            <span>⚡ 白倉の雷</span>
+            <span class="skill-tag">連鎖電撃</span>
+          </div>
+          <div class="skill-desc">
+            攻撃ヒット時などに周囲の敵<strong>3体</strong>へ雷連鎖！<br>
+            1体あたり<strong>自機攻撃力の半分（0.5倍）</strong>のダメージを与えます。
+          </div>
+        </button>
+        <button type="button" class="skill-card missile" onclick="window.chooseSkill('missile')">
+          <div class="skill-title">
+            <span>🚀 白倉のミサイル</span>
+            <span class="skill-tag">約3秒ごと発射</span>
+          </div>
+          <div class="skill-desc">
+            <strong>約3秒ごと</strong>に追尾ミサイルを1発発射！<br>
+            着弾すると<strong>10ダメージ</strong>を与えます。
+          </div>
+        </button>
+      `;
+      document.getElementById('skill-modal').classList.add('active');
+    }
+
+    function openSkillUpgradeModal() {
+      state = 'SKILL_UPGRADE';
+      const nextLv = skillLevel + 1;
+      document.getElementById('skill-modal-title').textContent = `${kills}体撃破 スキル強化！`;
+      document.getElementById('skill-modal-lead').textContent = '獲得済みの特殊武装を強化します';
+
+      if (selectedSkill === 'thunder') {
+        const nextCount = 2 + nextLv;
+        const nextMult = (0.5 + (nextLv - 1) * 0.15).toFixed(2);
+        document.getElementById('skill-cards').innerHTML = `
+          <button type="button" class="skill-card thunder" onclick="window.applySkillUpgrade()">
+            <div class="skill-title">
+              <span>⚡ 白倉の雷 Lv.${skillLevel} → Lv.${nextLv}</span>
+              <span class="skill-tag">強化する</span>
+            </div>
+            <div class="skill-desc">
+              連鎖対象が<strong>${getThunderTargetsCount()}体 → ${nextCount}体</strong>に増加！<br>
+              連鎖ダメージ倍率が<strong>${getThunderDamageMult().toFixed(2)}倍 → ${nextMult}倍</strong>にアップ！
+            </div>
+          </button>
+        `;
+      } else {
+        const nextCount = nextLv;
+        const nextDmg = 10 + (nextLv - 1) * 5;
+        document.getElementById('skill-cards').innerHTML = `
+          <button type="button" class="skill-card missile" onclick="window.applySkillUpgrade()">
+            <div class="skill-title">
+              <span>🚀 白倉のミサイル Lv.${skillLevel} → Lv.${nextLv}</span>
+              <span class="skill-tag">強化する</span>
+            </div>
+            <div class="skill-desc">
+              約3秒ごとの発射数が<strong>${getMissileCount()}発 → ${nextCount}発</strong>に増加！<br>
+              ミサイル威力が<strong>${getMissileDamage()} → ${nextDmg}ダメージ</strong>にアップ！
+            </div>
+          </button>
+        `;
+      }
+
+      document.getElementById('skill-modal').classList.add('active');
+    }
+
     window.chooseSkill = function (skillType) {
       if (state !== 'SKILL_SELECT') return;
       selectedSkill = skillType;
+      skillLevel = 1;
       thunderCooldown = 0;
       missileCooldown = 0.2;
       document.getElementById('skill-modal').classList.remove('active');
       state = 'PLAY';
       showBanner(
         skillType === 'thunder'
-          ? '⚡ 白倉の雷を獲得！（周囲3体へ0.5倍連鎖）'
-          : '🚀 白倉のミサイルを獲得！（約3秒ごとに10ダメージ）'
+          ? '⚡ 白倉の雷 Lv.1を獲得！（3体へ0.50倍連鎖）'
+          : '🚀 白倉のミサイル Lv.1を獲得！（約3秒ごとに1発・10dmg）'
+      );
+      refreshHud();
+    };
+
+    window.applySkillUpgrade = function () {
+      if (state !== 'SKILL_UPGRADE') return;
+      skillLevel += 1;
+      nextUpgradeKills += SKILL_UPGRADE_INTERVAL;
+      document.getElementById('skill-modal').classList.remove('active');
+      state = 'PLAY';
+      showBanner(
+        selectedSkill === 'thunder'
+          ? `⚡ 白倉の雷が Lv.${skillLevel} に強化！`
+          : `🚀 白倉のミサイルが Lv.${skillLevel} に強化！`
       );
       refreshHud();
     };
@@ -626,7 +709,6 @@
       return true;
     }
 
-    // 30体ごとの出現数1.3倍を反映してザコを出現させる
     function spawnEnemyWave() {
       const mult = currentSpawnMult();
       const baseCount = Math.floor(mult);
@@ -703,7 +785,6 @@
       enemies.splice(enemyIndex, 1);
       kills++;
 
-      // 15体ごとに攻撃力1.1倍
       const nextAtkStage = Math.floor(kills / 15);
       let msg = '';
       if (nextAtkStage > atkStage) {
@@ -711,7 +792,6 @@
         msg = `${kills}体撃破! 攻撃力 x${currentAtk().toFixed(2)}`;
       }
 
-      // 30体ごとに出現数1.3倍
       const nextSpawnStage = Math.floor(kills / 30);
       if (nextSpawnStage > spawnStage) {
         spawnStage = nextSpawnStage;
@@ -721,11 +801,16 @@
       if (msg) showBanner(msg);
       refreshHud();
 
-      // 80体付近でスキル選択を獲得
-      if (!skillOffered && kills >= SKILL_TRIGGER) {
-        skillOffered = true;
-        state = 'SKILL_SELECT';
-        document.getElementById('skill-modal').classList.add('active');
+      // 15体目でスキル選択
+      if (!skillChosen && kills >= SKILL_FIRST_TRIGGER) {
+        skillChosen = true;
+        openSkillSelectModal();
+        return;
+      }
+
+      // その後30体ごと（45, 75, 105, 135...）にスキル強化
+      if (skillChosen && selectedSkill && kills >= nextUpgradeKills) {
+        openSkillUpgradeModal();
         return;
       }
 
@@ -735,9 +820,9 @@
       }
     }
 
-    // 白倉の雷：自機攻撃力の半分のダメージを周りの敵最大3体に連鎖
     function triggerShirakuraThunder(originX, originY, excludeEnemy) {
-      const chainDmg = currentAtk() * 0.5;
+      const chainDmg = currentAtk() * getThunderDamageMult();
+      const maxTargets = getThunderTargetsCount();
       const candidates = [];
 
       for (let i = 0; i < enemies.length; i++) {
@@ -748,7 +833,7 @@
       }
 
       candidates.sort((a, b) => a.dist - b.dist);
-      const targets = candidates.slice(0, 3);
+      const targets = candidates.slice(0, maxTargets);
       if (targets.length === 0) return;
 
       let prevX = originX;
@@ -771,7 +856,6 @@
         target.flash = 0.1;
       }
 
-      // 連鎖ダメージでHPが0になった敵を処理（後ろから削除）
       for (let i = enemies.length - 1; i >= 0; i--) {
         if (enemies[i].hp <= 0.0001) {
           onEnemyKilled(i);
@@ -780,16 +864,20 @@
       }
     }
 
-    // 白倉のミサイル：約3秒ごとに1発発射、10ダメージ
-    function fireShirakuraMissile() {
-      missiles.push({
-        x: player.x,
-        y: player.y - 24,
-        vx: (Math.random() - 0.5) * 120,
-        vy: -320,
-        r: 7,
-        dmg: 10
-      });
+    function fireShirakuraMissileVolley() {
+      const count = getMissileCount();
+      const dmg = getMissileDamage();
+      for (let i = 0; i < count; i++) {
+        const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 90;
+        missiles.push({
+          x: player.x + (count === 1 ? 0 : (i - (count - 1) / 2) * 14),
+          y: player.y - 24,
+          vx: spread + (Math.random() - 0.5) * 40,
+          vy: -320,
+          r: 7,
+          dmg
+        });
+      }
     }
 
     function update(dt) {
@@ -819,16 +907,14 @@
         thunderCooldown = Math.max(0, thunderCooldown - dt);
       }
 
-      // 白倉のミサイル（約3秒ごとに1発）
       if (selectedSkill === 'missile') {
         missileCooldown -= dt;
         if (missileCooldown <= 0) {
           missileCooldown = 3.0;
-          fireShirakuraMissile();
+          fireShirakuraMissileVolley();
         }
       }
 
-      // プレイヤー移動
       player.prevX = player.x;
       let dir = 0;
       if (keyState.left) dir -= 1;
@@ -846,20 +932,17 @@
 
       if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 
-      // 自動連射
       player.fireTimer -= dt;
       if (player.fireTimer <= 0) {
         player.fireTimer = 0.11;
         bullets.push({ x: player.x, y: player.y - 28, vy: -760, r: 5, dmg: currentAtk() });
       }
 
-      // 自機弾
       for (let i = bullets.length - 1; i >= 0; i--) {
         bullets[i].y += bullets[i].vy * dt;
         if (bullets[i].y < -20) bullets.splice(i, 1);
       }
 
-      // ザコ出現（出現間隔を30体ごとの倍率で短縮＋1回で複数出現）
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         const baseInterval = bossActive ? 0.9 : 0.42;
@@ -867,7 +950,6 @@
         spawnEnemyWave();
       }
 
-      // ザコ更新
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         e.y += e.vy * dt;
@@ -913,7 +995,6 @@
         if (e.y > H + 60) enemies.splice(i, 1);
       }
 
-      // 白倉のミサイル更新（追尾＋10ダメージ）
       for (let i = missiles.length - 1; i >= 0; i--) {
         const m = missiles[i];
         let target = null;
@@ -984,7 +1065,6 @@
         }
       }
 
-      // ボス更新
       if (bossActive && boss) {
         boss.phase += dt * 1.1;
         if (boss.flash > 0) boss.flash -= dt;
@@ -1046,7 +1126,6 @@
         }
       }
 
-      // ボス弾
       for (let i = bossBullets.length - 1; i >= 0; i--) {
         const bb = bossBullets[i];
         bb.x += bb.vx * dt;
@@ -1171,7 +1250,6 @@
         ctx.fill();
       }
 
-      // 自機弾
       for (const b of bullets) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(b.x - 3, b.y - 8, 6, 16);
@@ -1179,7 +1257,6 @@
         ctx.fillRect(b.x - 1.5, b.y - 8, 3, 12);
       }
 
-      // 白倉のミサイル
       for (const m of missiles) {
         ctx.save();
         ctx.translate(m.x, m.y);
@@ -1197,17 +1274,14 @@
         ctx.restore();
       }
 
-      // ザコ
       for (const e of enemies) {
         drawCircleImg(enemyImg, enemyImgOk, e.x, e.y, e.size, '#fb7185', e.flash);
       }
 
-      // ボス
       if (boss) {
         drawCircleImg(bossImg, bossImgOk, boss.x, boss.y, boss.size, '#ff1e56', boss.flash);
       }
 
-      // ボス弾
       for (const bb of bossBullets) {
         ctx.fillStyle = '#ff1e56';
         ctx.beginPath();
@@ -1219,7 +1293,6 @@
         ctx.fill();
       }
 
-      // 白倉の雷エフェクト
       for (const ln of lightnings) {
         const a = Math.max(0, 1 - ln.life / ln.maxLife);
         ctx.save();
@@ -1236,12 +1309,10 @@
         ctx.restore();
       }
 
-      // 自機
       if (state !== 'END' || player.hp > 0) {
         drawPlane();
       }
 
-      // 爆発エフェクト
       for (const ex of explosions) {
         const a = Math.max(0, 1 - ex.life / ex.maxLife);
         ctx.save();
