@@ -1,11 +1,82 @@
 <!DOCTYPE html>
-<hrml Jang="ja">
+<html lang="ja">
 <head>
- <meta charset="UTF-8">
- <title>白倉へようこそ</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DVD Bounce</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000;
+    }
+    #dvd-img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 160px; /* 画像サイズに合わせて調整 */
+      height: auto;
+      user-select: none;
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body>
- <h1>こんにちわ</h1>
- <img src="photo.jpg" alt="人物像" width="400">
+  <img id="dvd-img" src="logo.png" alt="DVDロゴ" />
+
+  <script>
+    const img = document.getElementById("dvd-img");
+
+    let x = 50;
+    let y = 50;
+    let vx = 3; // 横方向の速さ（px/フレーム）
+    let vy = 2.5; // 縦方向の速さ（px/フレーム）
+
+    function update() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const rect = img.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      x += vx;
+      y += vy;
+
+      // 左右の端で反転
+      if (x <= 0) {
+        x = 0;
+        vx = Math.abs(vx);
+      } else if (x + w >= vw) {
+        x = vw - w;
+        vx = -Math.abs(vx);
+      }
+
+      // 上下の端で反転
+      if (y <= 0) {
+        y = 0;
+        vy = Math.abs(vy);
+      } else if (y + h >= vh) {
+        y = vh - h;
+        vy = -Math.abs(vy);
+      }
+
+      img.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      requestAnimationFrame(update);
+    }
+
+    // 画像読み込み後に開始
+    img.addEventListener("load", () => {
+      requestAnimationFrame(update);
+    });
+    if (img.complete) {
+      requestAnimationFrame(update);
+    }
+  </script>
 </body>
 </html>
