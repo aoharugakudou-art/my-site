@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>STAR STRIKER - Vertical Shooting</title>
+  <title>STAR STRIKER</title>
   <style>
     * {
       box-sizing: border-box;
@@ -16,13 +16,13 @@
     html, body {
       width: 100%;
       height: 100%;
-      background-color: #050814;
+      background: #050814;
       display: flex;
       justify-content: center;
       align-items: center;
       overflow: hidden;
       font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
-      color: #ffffff;
+      color: #fff;
     }
 
     #game-wrapper {
@@ -32,11 +32,9 @@
       max-width: 480px;
       max-height: 860px;
       background: #070b1e;
-      box-shadow: 0 0 40px rgba(0, 210, 255, 0.25);
-      border-left: 1px solid rgba(0, 210, 255, 0.2);
-      border-right: 1px solid rgba(0, 210, 255, 0.2);
       overflow: hidden;
-      touch-action: none;
+      border-left: 1px solid rgba(56, 189, 248, 0.25);
+      border-right: 1px solid rgba(56, 189, 248, 0.25);
     }
 
     canvas {
@@ -52,171 +50,144 @@
       left: 0;
       width: 100%;
       padding: 12px 14px;
-      pointer-events: none;
       z-index: 10;
-      background: linear-gradient(to bottom, rgba(4, 8, 22, 0.88) 0%, rgba(4, 8, 22, 0.45) 75%, rgba(4, 8, 22, 0) 100%);
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(4, 8, 22, 0.88), rgba(4, 8, 22, 0));
     }
 
-    .hud-top-row {
+    .hud-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       gap: 10px;
     }
 
-    .stat-box {
-      background: rgba(12, 22, 48, 0.78);
-      border: 1px solid rgba(0, 225, 255, 0.35);
+    .hud-box {
+      flex: 1;
+      background: rgba(12, 22, 48, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 7px 10px;
     }
 
-    .hp-box { flex: 1.15; }
-    .kill-box { flex: 1.15; text-align: right; }
-
-    .stat-label {
+    .hud-label {
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
       color: #7dd3fc;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
+      font-weight: 700;
+      margin-bottom: 3px;
     }
 
-    .kill-box .stat-label { justify-content: flex-end; }
-
-    .stat-value {
+    .hud-val {
       font-size: 15px;
       font-weight: 800;
-      color: #ffffff;
       font-variant-numeric: tabular-nums;
     }
 
-    .stat-sub {
+    .hud-sub {
       font-size: 11px;
-      font-weight: 700;
       color: #fde047;
+      font-weight: 700;
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
 
-    .bar-bg {
+    .bar-wrap {
       width: 100%;
-      height: 10px;
-      background: rgba(255, 255, 255, 0.14);
+      height: 9px;
+      background: rgba(255, 255, 255, 0.15);
       border-radius: 999px;
       overflow: hidden;
+      margin-top: 4px;
     }
 
-    #player-hp-bar {
+    #hp-bar {
       width: 100%;
       height: 100%;
       background: linear-gradient(90deg, #00f2fe, #38ef7d);
-      border-radius: 999px;
-      transition: width 0.12s ease-out, background 0.2s;
+      transition: width 0.1s linear;
     }
 
     #boss-hud {
-      margin-top: 8px;
-      background: rgba(45, 8, 24, 0.85);
-      border: 1px solid rgba(255, 65, 108, 0.65);
-      border-radius: 8px;
-      padding: 6px 10px;
       display: none;
-      box-shadow: 0 0 15px rgba(255, 45, 85, 0.3);
+      margin-top: 8px;
+      background: rgba(55, 10, 25, 0.88);
+      border: 1px solid rgba(255, 71, 108, 0.7);
+      border-radius: 8px;
+      padding: 7px 10px;
     }
 
-    #boss-hud.active { display: block; }
-
-    .boss-label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 800;
-      color: #ff6b8b;
-      margin-bottom: 4px;
-      letter-spacing: 0.06em;
+    #boss-hud.active {
+      display: block;
     }
 
     #boss-hp-bar {
       width: 100%;
-      height: 11px;
+      height: 10px;
       background: linear-gradient(90deg, #ff0844, #ffb199);
-      border-radius: 999px;
-      transition: width 0.1s ease-out;
+      transition: width 0.1s linear;
     }
 
-    #boss-reinforce-info {
-      font-size: 11px;
-      color: #ffd166;
-      margin-top: 3px;
-      text-align: right;
-      font-weight: 700;
-    }
-
-    #powerup-banner {
+    #banner {
+      display: none;
       position: absolute;
-      top: 112px;
+      top: 115px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 8px 16px;
-      background: rgba(16, 185, 129, 0.88);
-      border: 1px solid #a7f3d0;
-      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.92);
+      color: #fff;
       font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      color: #ffffff;
-      white-space: nowrap;
-      z-index: 14;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      z-index: 15;
       pointer-events: none;
-      display: none;
-      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.45);
+      white-space: nowrap;
     }
 
-    .overlay {
+    #warning {
+      display: none;
+      position: absolute;
+      top: 40%;
+      left: 0;
+      width: 100%;
+      padding: 12px 0;
+      background: rgba(225, 29, 72, 0.9);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.15em;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    .screen {
       position: absolute;
       inset: 0;
-      background: rgba(4, 8, 22, 0.82);
+      background: rgba(4, 8, 22, 0.86);
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       text-align: center;
       padding: 24px;
-      z-index: 20;
-      touch-action: auto;
+      z-index: 30;
     }
 
-    .overlay.hidden { display: none !important; }
-
-    .title-badge {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-      background: rgba(56, 189, 248, 0.1);
+    .screen.hide {
+      display: none;
     }
 
-    .overlay h1 {
-      font-size: 34px;
+    .screen h1 {
+      font-size: 32px;
       font-weight: 900;
-      letter-spacing: 0.06em;
-      margin-bottom: 12px;
       color: #38bdf8;
+      margin-bottom: 12px;
     }
 
-    .overlay.gameover h1 { color: #ff4d6d; }
-    .overlay.gameclear h1 { color: #34d399; }
+    .screen.over h1 { color: #fb7185; }
+    .screen.clear h1 { color: #34d399; }
 
-    .overlay p {
+    .screen p {
       font-size: 14px;
       line-height: 1.7;
       color: #cbd5e1;
@@ -224,259 +195,707 @@
       margin-bottom: 24px;
     }
 
-    .btn {
-      position: relative;
-      z-index: 30;
-      pointer-events: auto;
+    .play-btn {
       cursor: pointer;
       border: none;
       border-radius: 999px;
       padding: 14px 36px;
       font-size: 16px;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #040816;
-      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
-      box-shadow: 0 8px 25px rgba(52, 211, 153, 0.4);
-      touch-action: manipulation;
+      color: #050814;
+      background: linear-gradient(135deg, #38bdf8, #34d399);
+      box-shadow: 0 8px 24px rgba(52, 211, 153, 0.35);
     }
 
-    #warning-banner {
-      position: absolute;
-      top: 38%;
-      left: 0;
-      width: 100%;
-      padding: 14px 0;
-      background: rgba(225, 29, 72, 0.85);
-      border-top: 2px solid #fda4af;
-      border-bottom: 2px solid #fda4af;
-      text-align: center;
-      font-size: 26px;
-      font-weight: 900;
-      letter-spacing: 0.22em;
-      color: #ffffff;
-      text-shadow: 0 0 12px #000;
-      z-index: 15;
-      pointer-events: none;
-      display: none;
-    }
-
-    #debug-err {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      right: 8px;
-      background: rgba(153, 27, 27, 0.92);
-      color: #fff;
-      font-size: 11px;
-      padding: 6px 8px;
-      border-radius: 6px;
-      z-index: 50;
-      display: none;
-      word-break: break-all;
+    .play-btn:active {
+      transform: scale(0.97);
     }
   </style>
 </head>
 <body>
   <div id="game-wrapper">
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="canvas" width="480" height="820"></canvas>
 
     <div id="hud">
-      <div class="hud-top-row">
-        <div class="stat-box hp-box">
-          <div class="stat-label">
-            <span>PLAYER HP</span>
-            <span id="player-hp-text" class="stat-value">30 / 30</span>
-          </div>
-          <div class="bar-bg">
-            <div id="player-hp-bar"></div>
-          </div>
+      <div class="hud-row">
+        <div class="hud-box">
+          <div class="hud-label">PLAYER HP</div>
+          <div id="hp-text" class="hud-val">30 / 30</div>
+          <div class="bar-wrap"><div id="hp-bar"></div></div>
         </div>
-
-        <div class="stat-box kill-box">
-          <div class="stat-label">DESTROYED</div>
-          <div id="kill-count-text" class="stat-value">0 / 100</div>
-          <div id="power-stat-sub" class="stat-sub">ATK x1.00 | 敵HP 10</div>
+        <div class="hud-box" style="text-align:right;">
+          <div class="hud-label">DESTROYED</div>
+          <div id="kill-text" class="hud-val">0 / 100</div>
+          <div id="stat-sub" class="hud-sub">ATK x1.00 | 敵HP 10</div>
         </div>
       </div>
 
       <div id="boss-hud">
-        <div class="boss-label-row">
-          <span>⚠ BOSS CORE</span>
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#fda4af;">
+          <span>BOSS</span>
           <span id="boss-hp-text">300 / 300</span>
         </div>
-        <div class="bar-bg">
-          <div id="boss-hp-bar"></div>
-        </div>
-        <div id="boss-reinforce-info">増援残り: 30 / 30</div>
+        <div class="bar-wrap"><div id="boss-hp-bar"></div></div>
+        <div id="boss-sub" class="hud-sub" style="text-align:right;">増援残り: 30 / 30</div>
       </div>
     </div>
 
-    <div id="powerup-banner">⚡ 10体撃破! ATK 1.2倍 &amp; 敵HP 1/2</div>
-    <div id="warning-banner">⚠ WARNING : BOSS APPROACHING ⚠</div>
+    <div id="banner"></div>
+    <div id="warning">WARNING: BOSS</div>
 
-    <div id="start-screen" class="overlay">
-      <div class="title-badge">VERTICAL SHOOTER</div>
+    <div id="start-screen" class="screen">
       <h1>STAR STRIKER</h1>
       <p>
-        左右キー / マウス / 画面ドラッグで戦闘機を操作！<br>
-        <strong>10体撃破ごと</strong>に攻撃力1.2倍＆ザコ敵HP半減。<br>
+        左右キー / マウス / タッチドラッグで移動<br>
+        <strong>10体撃破ごと</strong>に攻撃力1.2倍＆敵HP半減<br>
         <strong>100体</strong>撃破で巨大ボス出現！
       </p>
-      <button type="button" id="start-btn" class="btn">GAME START</button>
+      <button type="button" id="start-btn" class="play-btn" onclick="window.startGame()">GAME START</button>
     </div>
 
-    <div id="result-screen" class="overlay hidden">
-      <div id="result-badge" class="title-badge">MISSION RESULT</div>
-      <h1 id="result-title">GAME OVER</h1>
-      <p id="result-desc">撃破数: 0 体</p>
-      <button type="button" id="restart-btn" class="btn">もう一度遊ぶ</button>
+    <div id="end-screen" class="screen hide">
+      <h1 id="end-title">GAME OVER</h1>
+      <p id="end-desc">撃破数: 0体</p>
+      <button type="button" id="retry-btn" class="play-btn" onclick="window.startGame()">もう一度遊ぶ</button>
     </div>
-
-    <div id="debug-err"></div>
   </div>
 
   <script>
-    (() => {
-      const debugErr = document.getElementById('debug-err');
-      function showError(msg) {
-        if (debugErr) {
-          debugErr.style.display = 'block';
-          debugErr.textContent = 'ERR: ' + msg;
-        }
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const PLAYER_MAX_HP = 30;
+    const BASE_ATK = 1;
+    const ENEMY_SIZE = 44;
+    const BASE_ENEMY_HP = 10;
+    const BOSS_SIZE = ENEMY_SIZE * 5;
+    const BOSS_MAX_HP = 300;
+    const BOSS_ATK = 100;
+    const BOSS_TRIGGER = 100;
+    const BOSS_EXTRA_LIMIT = 30;
+
+    // 敵画像（photo.jpg / photo2.jpg）
+    const enemyImg = new Image();
+    let enemyImgOk = false;
+    enemyImg.onload = () => { enemyImgOk = true; };
+    enemyImg.src = 'photo.jpg';
+
+    const bossImg = new Image();
+    let bossImgOk = false;
+    bossImg.onload = () => { bossImgOk = true; };
+    bossImg.src = 'photo2.jpg';
+
+    // 背景の星
+    const stars = Array.from({ length: 70 }, (_, i) => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: i < 40 ? 1.2 : i < 58 ? 1.8 : 2.5,
+      v: i < 40 ? 40 : i < 58 ? 85 : 140
+    }));
+
+    let state = 'TITLE'; // 'TITLE' | 'PLAY' | 'END'
+    let lastTs = 0;
+
+    let player = {
+      x: W / 2,
+      y: H - 90,
+      w: 44,
+      h: 52,
+      hitR: 14,
+      hp: PLAYER_MAX_HP,
+      invuln: 0,
+      fireTimer: 0,
+      tilt: 0,
+      prevX: W / 2
+    };
+
+    let bullets = [];
+    let enemies = [];
+    let bossBullets = [];
+    let explosions = [];
+    let sparks = [];
+
+    let kills = 0;
+    let stage = 0;
+    let spawnTimer = 0;
+    let bossActive = false;
+    let bossExtraCount = 0;
+    let boss = null;
+    let bannerTimer = 0;
+    let warnTimer = 0;
+
+    // 入力
+    const keyState = { left: false, right: false };
+    let dragX = null;
+    let dragging = false;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyState.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyState.right = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyState.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyState.right = false;
+    });
+
+    function toCanvasX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return W / 2;
+      return ((clientX - rect.left) / rect.width) * W;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      dragX = toCanvasX(e.clientX);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (state !== 'PLAY') return;
+      if (dragging || e.pointerType === 'mouse') {
+        dragX = toCanvasX(e.clientX);
       }
+    });
+    window.addEventListener('pointerup', () => {
+      dragging = false;
+    });
 
-      window.addEventListener('error', (e) => {
-        showError(e.message || 'Unknown error');
-      });
+    function currentAtk() {
+      return BASE_ATK * Math.pow(1.2, stage);
+    }
 
-      const canvas = document.getElementById('gameCanvas');
-      if (!canvas || !canvas.getContext) {
-        showError('Canvas not supported');
-        return;
-      }
-      const ctx = canvas.getContext('2d');
+    function currentEnemyHp() {
+      return BASE_ENEMY_HP * Math.pow(0.5, stage);
+    }
 
-      const playerHpText = document.getElementById('player-hp-text');
-      const playerHpBar = document.getElementById('player-hp-bar');
-      const killCountText = document.getElementById('kill-count-text');
-      const powerStatSub = document.getElementById('power-stat-sub');
+    function fmtNum(n) {
+      return n >= 1 ? Number(n.toFixed(2)).toString() : n.toFixed(3);
+    }
+
+    function refreshHud() {
+      const hp = Math.max(0, player.hp);
+      document.getElementById('hp-text').textContent = `${hp} / ${PLAYER_MAX_HP}`;
+      document.getElementById('hp-bar').style.width = `${(hp / PLAYER_MAX_HP) * 100}%`;
+
+      document.getElementById('kill-text').textContent = bossActive
+        ? `${kills}`
+        : `${Math.min(kills, BOSS_TRIGGER)} / ${BOSS_TRIGGER}`;
+
+      document.getElementById('stat-sub').textContent =
+        `ATK x${currentAtk().toFixed(2)} | 敵HP ${fmtNum(currentEnemyHp())}`;
+
       const bossHud = document.getElementById('boss-hud');
-      const bossHpText = document.getElementById('boss-hp-text');
-      const bossHpBar = document.getElementById('boss-hp-bar');
-      const bossReinforceInfo = document.getElementById('boss-reinforce-info');
-      const powerupBanner = document.getElementById('powerup-banner');
-      const warningBanner = document.getElementById('warning-banner');
+      if (bossActive && boss) {
+        bossHud.classList.add('active');
+        const bhp = Math.max(0, boss.hp);
+        document.getElementById('boss-hp-text').textContent = `${Number(bhp.toFixed(2))} / ${BOSS_MAX_HP}`;
+        document.getElementById('boss-hp-bar').style.width = `${(bhp / BOSS_MAX_HP) * 100}%`;
+        const rem = Math.max(0, BOSS_EXTRA_LIMIT - bossExtraCount);
+        document.getElementById('boss-sub').textContent = `増援残り: ${rem} / ${BOSS_EXTRA_LIMIT}`;
+      } else {
+        bossHud.classList.remove('active');
+      }
+    }
 
-      const startScreen = document.getElementById('start-screen');
-      const resultScreen = document.getElementById('result-screen');
-      const resultBadge = document.getElementById('result-badge');
-      const resultTitle = document.getElementById('result-title');
-      const resultDesc = document.getElementById('result-desc');
+    window.startGame = function () {
+      document.getElementById('start-screen').classList.add('hide');
+      document.getElementById('end-screen').classList.add('hide');
+      document.getElementById('end-screen').classList.remove('over', 'clear');
+      document.getElementById('banner').style.display = 'none';
+      document.getElementById('warning').style.display = 'none';
 
-      const GAME_W = 480;
-      const GAME_H = 820;
-      canvas.width = GAME_W;
-      canvas.height = GAME_H;
+      player.x = W / 2;
+      player.prevX = W / 2;
+      player.y = H - 90;
+      player.hp = PLAYER_MAX_HP;
+      player.invuln = 0;
+      player.fireTimer = 0;
+      player.tilt = 0;
 
-      const enemyImg = new Image();
-      let enemyImgLoaded = false;
-      enemyImg.onload = () => { enemyImgLoaded = true; };
-      enemyImg.onerror = () => { enemyImgLoaded = false; };
-      enemyImg.src = 'photo.jpg';
+      bullets = [];
+      enemies = [];
+      bossBullets = [];
+      explosions = [];
+      sparks = [];
 
-      const bossImg = new Image();
-      let bossImgLoaded = false;
-      bossImg.onload = () => { bossImgLoaded = true; };
-      bossImg.onerror = () => { bossImgLoaded = false; };
-      bossImg.src = 'photo2.jpg';
+      kills = 0;
+      stage = 0;
+      spawnTimer = 0.1;
+      bossActive = false;
+      bossExtraCount = 0;
+      boss = null;
+      bannerTimer = 0;
+      warnTimer = 0;
+      dragX = null;
 
-      const PLAYER_MAX_HP = 30;
-      const BASE_PLAYER_DAMAGE = 1;
-      const ENEMY_SIZE = 44;
-      const BASE_ENEMY_HP = 10;
-      const ENEMY_CONTACT_DAMAGE = 1;
-      const BOSS_TRIGGER_KILLS = 100;
-      const BOSS_SIZE = ENEMY_SIZE * 5;
-      const BOSS_MAX_HP = 300;
-      const BOSS_DAMAGE = 100;
-      const BOSS_MAX_EXTRA_ENEMIES = 30;
+      state = 'PLAY';
+      refreshHud();
+      spawnEnemy();
+    };
 
-      let gameState = 'START';
-      let lastTime = 0;
-      let screenShake = 0;
-      let warningTimer = 0;
-      let powerupBannerTimer = 0;
-      let lastStartTrigger = 0;
+    function finishGame(win) {
+      state = 'END';
+      const endScreen = document.getElementById('end-screen');
+      endScreen.classList.remove('hide', 'over', 'clear');
+      endScreen.classList.add(win ? 'clear' : 'over');
+      document.getElementById('end-title').textContent = win ? 'GAME CLEAR' : 'GAME OVER';
+      document.getElementById('end-desc').innerHTML = win
+        ? `ボスを撃破しました！<br>ザコ撃破数: <strong>${kills}</strong>体 / 残りHP: <strong>${player.hp}</strong>`
+        : `自機のHPが0になりました…<br>ザコ撃破数: <strong>${kills}</strong>体`;
+    }
 
-      const player = {
-        x: GAME_W / 2,
-        y: GAME_H - 95,
-        width: 46,
-        height: 54,
-        hitRadius: 14,
-        speed: 380,
-        hp: PLAYER_MAX_HP,
-        invulnTimer: 0,
-        fireCooldown: 0,
-        fireInterval: 0.11,
-        tilt: 0,
-        prevX: GAME_W / 2
+    function spawnEnemy() {
+      if (bossActive) {
+        if (bossExtraCount >= BOSS_EXTRA_LIMIT) return;
+        bossExtraCount++;
+        refreshHud();
+      }
+      const hp = currentEnemyHp();
+      const x = 35 + Math.random() * (W - 70);
+      enemies.push({
+        x,
+        y: -ENEMY_SIZE,
+        size: ENEMY_SIZE,
+        r: ENEMY_SIZE * 0.45,
+        vy: 140 + Math.random() * 85,
+        vx: (Math.random() - 0.5) * 40,
+        hp,
+        maxHp: hp,
+        flash: 0
+      });
+    }
+
+    function spawnBoss() {
+      bossActive = true;
+      warnTimer = 2.0;
+      document.getElementById('warning').style.display = 'block';
+      boss = {
+        x: W / 2,
+        y: -BOSS_SIZE * 0.6,
+        targetY: 165,
+        size: BOSS_SIZE,
+        r: BOSS_SIZE * 0.43,
+        hp: BOSS_MAX_HP,
+        vx: 55,
+        phase: 0,
+        flash: 0,
+        shotTimer: 2.0
       };
+      refreshHud();
+    }
 
-      let bullets = [];
-      let enemies = [];
-      let bossBullets = [];
-      let explosions = [];
-      let particles = [];
-      let hitFlashes = [];
-
-      let killCount = 0;
-      let powerUpStage = 0;
-      let enemySpawnTimer = 0;
-      let bossSpawned = false;
-      let bossExtraSpawnedCount = 0;
-      let boss = null;
-
-      function getPowerUpStage() {
-        return Math.floor(killCount / 10);
-      }
-
-      function getCurrentPlayerDamage() {
-        return BASE_PLAYER_DAMAGE * Math.pow(1.2, powerUpStage);
-      }
-
-      function getCurrentEnemyMaxHp() {
-        return BASE_ENEMY_HP * Math.pow(0.5, powerUpStage);
-      }
-
-      const stars = [];
-      const shootingStars = [];
-      let gridOffsetY = 0;
-
-      for (let i = 0; i < 80; i++) {
-        const layer = i < 40 ? 1 : i < 65 ? 2 : 3;
-        stars.push({
-          x: Math.random() * GAME_W,
-          y: Math.random() * GAME_H,
-          size: layer === 1 ? 1.2 : layer === 2 ? 1.8 : 2.5,
-          speed: layer === 1 ? 35 : layer === 2 ? 80 : 145,
-          alpha: 0.4 + Math.random() * 0.6,
-          color: layer === 3 ? '#93c5fd' : '#ffffff'
+    function addExplosion(x, y, big = false) {
+      explosions.push({
+        x,
+        y,
+        r: 8,
+        maxR: big ? 130 : 42,
+        life: 0,
+        maxLife: big ? 0.75 : 0.35
+      });
+      const n = big ? 45 : 16;
+      const cols = ['#fff', '#fde047', '#fb923c', '#f43f5e', '#38bdf8'];
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (50 + Math.random() * 200) * (big ? 1.3 : 1);
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          s: (2.5 + Math.random() * 3.5) * (big ? 1.4 : 1),
+          col: cols[i % cols.length],
+          life: 0,
+          maxLife: 0.3 + Math.random() * 0.4
         });
       }
+    }
 
-      const keys = { left: false, right: false };
-      let pointerActive = false;
-      let pointerTargetX = null;
+    function hitPlayer(dmg) {
+      if (player.invuln > 0 || state !== 'PLAY') return;
+      player.hp = Math.max(0, player.hp - dmg);
+      player.invuln = dmg >= 100 ? 1.0 : 0.4;
+      addExplosion(player.x, player.y, dmg >= 100);
+      refreshHud();
+      if (player.hp <= 0) finishGame(false);
+    }
 
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-        if (e.key === ' ' && gameState === 'PLAYING') {
-          firePlayerBullet(true);
+    function update(dt) {
+      for (const s of stars) {
+        s.y += s.v * dt;
+        if (s.y > H) {
+          s.y = -4;
+          s.x = Math.random() * W;
         }
-      });
+      }
 
-      window.addEventListener('keyup', (e) => {
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (state !== 'PLAY') {
+        updateFx(dt);
+        return;
+      }
+
+      if (bannerTimer > 0) {
+        bannerTimer -= dt;
+        if (bannerTimer <= 0) document.getElementById('banner').style.display = 'none';
+      }
+      if (warnTimer > 0) {
+        warnTimer -= dt;
+        if (warnTimer <= 0) document.getElementById('warning').style.display = 'none';
+      }
+
+      // プレイヤー移動
+      player.prevX = player.x;
+      let dir = 0;
+      if (keyState.left) dir -= 1;
+      if (keyState.right) dir += 1;
+      if (dir !== 0) {
+        dragX = null;
+        player.x += dir * 380 * dt;
+      } else if (dragX !== null) {
+        player.x += (dragX - player.x) * Math.min(1, dt * 18);
+      }
+      player.x = Math.max(28, Math.min(W - 28, player.x));
+
+      const vx = (player.x - player.prevX) / Math.max(dt, 0.001);
+      player.tilt += (Math.max(-0.3, Math.min(0.3, vx * 0.0008)) - player.tilt) * Math.min(1, dt * 14);
+
+      if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+      // 自動連射
+      player.fireTimer -= dt;
+      if (player.fireTimer <= 0) {
+        player.fireTimer = 0.11;
+        bullets.push({ x: player.x, y: player.y - 28, vy: -760, r: 5, dmg: currentAtk() });
+      }
+
+      // 自機弾
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        bullets[i].y += bullets[i].vy * dt;
+        if (bullets[i].y < -20) bullets.splice(i, 1);
+      }
+
+      // ザコ出現
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnTimer = bossActive ? 0.8 : 0.32;
+        spawnEnemy();
+      }
+
+      // ザコ更新
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        e.y += e.vy * dt;
+        e.x += e.vx * dt;
+        if (e.x < e.r || e.x > W - e.r) e.vx *= -1;
+        if (e.flash > 0) e.flash -= dt;
+
+        let dead = false;
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          const dx = b.x - e.x;
+          const dy = b.y - e.y;
+          if (dx * dx + dy * dy <= (e.r + b.r) * (e.r + b.r)) {
+            bullets.splice(j, 1);
+            e.hp -= b.dmg;
+            e.flash = 0.08;
+            if (e.hp <= 0.0001) {
+              dead = true;
+              addExplosion(e.x, e.y, false);
+              enemies.splice(i, 1);
+              kills++;
+
+              const nextStage = Math.floor(kills / 10);
+              if (nextStage > stage) {
+                stage = nextStage;
+                bannerTimer = 1.6;
+                const bEl = document.getElementById('banner');
+                bEl.textContent = `${kills}体撃破! ATK x${currentAtk().toFixed(2)} / 敵HP ${fmtNum(currentEnemyHp())}`;
+                bEl.style.display = 'block';
+              }
+              refreshHud();
+
+              if (kills >= BOSS_TRIGGER && !bossActive) {
+                spawnBoss();
+              }
+              break;
+            }
+          }
+        }
+        if (dead) continue;
+
+        const pdx = player.x - e.x;
+        const pdy = player.y - e.y;
+        if (pdx * pdx + pdy * pdy <= (player.hitR + e.r * 0.85) * (player.hitR + e.r * 0.85)) {
+          hitPlayer(1);
+          addExplosion(e.x, e.y, false);
+          enemies.splice(i, 1);
+          continue;
+        }
+
+        if (e.y > H + 60) enemies.splice(i, 1);
+      }
+
+      // ボス更新
+      if (bossActive && boss) {
+        boss.phase += dt * 1.1;
+        if (boss.flash > 0) boss.flash -= dt;
+
+        if (boss.y < boss.targetY) {
+          boss.y += 65 * dt;
+        } else {
+          boss.x += boss.vx * dt;
+          if (boss.x < boss.size * 0.52) {
+            boss.x = boss.size * 0.52;
+            boss.vx = Math.abs(boss.vx);
+          } else if (boss.x > W - boss.size * 0.52) {
+            boss.x = W - boss.size * 0.52;
+            boss.vx = -Math.abs(boss.vx);
+          }
+          boss.y = boss.targetY + Math.sin(boss.phase) * 35;
+        }
+
+        if (boss.y >= boss.targetY - 10) {
+          boss.shotTimer -= dt;
+          if (boss.shotTimer <= 0) {
+            boss.shotTimer = 2.2;
+            const ang = Math.atan2(player.y - boss.y, player.x - boss.x);
+            bossBullets.push({
+              x: boss.x,
+              y: boss.y + boss.r * 0.6,
+              vx: Math.cos(ang) * 230,
+              vy: Math.sin(ang) * 230,
+              r: 11
+            });
+          }
+        }
+
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          const dx = b.x - boss.x;
+          const dy = b.y - boss.y;
+          if (dx * dx + dy * dy <= (boss.r + b.r) * (boss.r + b.r)) {
+            bullets.splice(j, 1);
+            boss.hp -= b.dmg;
+            boss.flash = 0.06;
+            refreshHud();
+            if (boss.hp <= 0) {
+              addExplosion(boss.x, boss.y, true);
+              boss = null;
+              bossBullets = [];
+              finishGame(true);
+              return;
+            }
+          }
+        }
+
+        if (boss) {
+          const pdx = player.x - boss.x;
+          const pdy = player.y - boss.y;
+          if (pdx * pdx + pdy * pdy <= (player.hitR + boss.r * 0.88) * (player.hitR + boss.r * 0.88)) {
+            hitPlayer(BOSS_ATK);
+          }
+        }
+      }
+
+      // ボス弾
+      for (let i = bossBullets.length - 1; i >= 0; i--) {
+        const bb = bossBullets[i];
+        bb.x += bb.vx * dt;
+        bb.y += bb.vy * dt;
+        const dx = player.x - bb.x;
+        const dy = player.y - bb.y;
+        if (dx * dx + dy * dy <= (player.hitR + bb.r * 0.8) * (player.hitR + bb.r * 0.8)) {
+          bossBullets.splice(i, 1);
+          hitPlayer(BOSS_ATK);
+          continue;
+        }
+        if (bb.x < -30 || bb.x > W + 30 || bb.y < -30 || bb.y > H + 30) {
+          bossBullets.splice(i, 1);
+        }
+      }
+
+      updateFx(dt);
+    }
+
+    function updateFx(dt) {
+      for (let i = explosions.length - 1; i >= 0; i--) {
+        const ex = explosions[i];
+        ex.life += dt;
+        const t = Math.min(1, ex.life / ex.maxLife);
+        ex.r = 8 + (ex.maxR - 8) * t;
+        if (ex.life >= ex.maxLife) explosions.splice(i, 1);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.life += dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        if (sp.life >= sp.maxLife) sparks.splice(i, 1);
+      }
+    }
+
+    function drawPlane() {
+      if (player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0) return;
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.tilt);
+
+      // 噴射炎
+      const fl = 14 + Math.random() * 10;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-7, 18);
+      ctx.lineTo(7, 18);
+      ctx.lineTo(0, 18 + fl);
+      ctx.closePath();
+      ctx.fill();
+
+      // 主翼
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(25, 16);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-25, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // 機体
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(0, -28);
+      ctx.lineTo(10, 16);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(-10, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // コックピット
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(0, -5, 4, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCircleImg(img, ok, x, y, size, borderCol, flash) {
+      ctx.save();
+      ctx.translate(x, y);
+      const r = size / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (ok && img.naturalWidth > 0) {
+        ctx.drawImage(img, -r, -r, size, size);
+      } else {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-r, -r, size, size);
+      }
+
+      if (flash > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(-r, -r, size, size);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = flash > 0 ? '#fff' : borderCol;
+      ctx.lineWidth = size > 100 ? 4 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.fillStyle = '#070b1e';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#fff';
+      for (const s of stars) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 自機弾
+      for (const b of bullets) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(b.x - 3, b.y - 8, 6, 16);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(b.x - 1.5, b.y - 8, 3, 12);
+      }
+
+      // ザコ
+      for (const e of enemies) {
+        drawCircleImg(enemyImg, enemyImgOk, e.x, e.y, e.size, '#fb7185', e.flash);
+      }
+
+      // ボス
+      if (boss) {
+        drawCircleImg(bossImg, bossImgOk, boss.x, boss.y, boss.size, '#ff1e56', boss.flash);
+      }
+
+      // ボス弾
+      for (const bb of bossBullets) {
+        ctx.fillStyle = '#ff1e56';
+        ctx.beginPath();
+        ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(bb.x, bb.y, bb.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 自機
+      if (state !== 'END' || player.hp > 0) {
+        drawPlane();
+      }
+
+      // 爆発エフェクト
+      for (const ex of explosions) {
+        const a = Math.max(0, 1 - ex.life / ex.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const sp of sparks) {
+        const a = Math.max(0, 1 - sp.life / sp.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = sp.col;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
