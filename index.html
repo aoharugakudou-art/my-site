@@ -178,7 +178,7 @@
 </head>
 <body>
   <div id="timer">TIME: 30.0s</div>
-  <div id="extend-info">残り5秒チャンス！+4秒まであと 100 タップ</div>
+  <div id="extend-info">残り5秒チャンス（3倍）！+4秒まであと 100 タップ</div>
   <div id="best-score">BEST: 0</div>
 
   <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
@@ -202,27 +202,51 @@
     const finalScoreEl = document.getElementById("final-score");
     const restartBtn = document.getElementById("restart-btn");
 
-    const normalImage = "photo.jpg"; // 通常時の画像
-    const rareImage = "photo2.jpg";  // 100回以降、5%の確率で切り替わる画像
+    const normalImage = "photo.jpg"; // 通常時の画像（画像1）
+    const rareImage = "photo2.jpg";  // 切り替え先の画像（画像2）
 
     const INITIAL_TIME = 30.0;
-    const DANGER_THRESHOLD = 5.0; // 残り5秒以下で延長チャンス発動
-    const TAPS_FOR_EXTEND = 100;  // 延長に必要なタップ数
-    const EXTEND_SECONDS = 4.0;   // 延長される秒数
-    const SWITCH_PROBABILITY = 0.05; // 5%の確率で画像2へ切り替え
+    const DANGER_THRESHOLD = 5.0;      // 残り5秒以下で延長チャンス＆3倍発動
+    const DANGER_MULTIPLIER = 3;       // 残り5秒以下の倍率
+    const TAPS_FOR_EXTEND = 100;       // 延長に必要なタップ数
+    const EXTEND_SECONDS = 4.0;        // 延長される秒数
+    const RARE_MIN_COUNT = 70;         // 70回以上で抽選開始
+    const SWITCH_PROBABILITY = 0.05;   // 5%の確率で画像2へ切り替え
+    const REVERT_DELAY_MS = 3000;      // 3秒後に画像1へ戻す
 
     let count = 0;
     let isSwitched = false;
+    let revertTimer = null;
     let timeLeft = INITIAL_TIME;
     let isRunning = false;
     let isGameOver = false;
-    let dangerTaps = 0; // 残り5秒以下になってからのタップ数
+    let dangerTaps = 0; // 残り5秒以下になってからのタップ回数
     let lastTimestamp = null;
 
     // サイト訪問時の最高記録をブラウザから読み込む
     const STORAGE_KEY = "dvd_tap_best_score";
     let bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
     bestScoreEl.textContent = `BEST: ${bestScore}`;
+
+    // 画像2から3秒後に画像1へ戻す
+    function triggerRareMode() {
+      isSwitched = true;
+      img.src = rareImage;
+      document.body.classList.add("rainbow-bg");
+      counterEl.classList.add("switched");
+
+      if (revertTimer) {
+        clearTimeout(revertTimer);
+      }
+
+      revertTimer = setTimeout(() => {
+        img.src = normalImage;
+        document.body.classList.remove("rainbow-bg");
+        counterEl.classList.remove("switched");
+        isSwitched = false;
+        revertTimer = null;
+      }, REVERT_DELAY_MS);
+    }
 
     // タイマー表示更新
     function renderTimer() {
@@ -231,8 +255,8 @@
       if (timeLeft <= DANGER_THRESHOLD && !isGameOver) {
         timerEl.classList.add("danger");
         extendInfoEl.style.display = "block";
-        const remain = TAPS_FOR_EXTEND - dangerTaps;
-        extendInfoEl.textContent = `残り5秒チャンス！+4秒まであと ${remain} タップ`;
+        const remain = Math.max(0, TAPS_FOR_EXTEND - dangerTaps);
+        extendInfoEl.textContent = `残り5秒チャンス（3倍）！+4秒まであと ${remain} タップ`;
       } else {
         timerEl.classList.remove("danger");
         extendInfoEl.style.display = "none";
@@ -251,6 +275,11 @@
 
     // リセット処理
     function resetGame() {
+      if (revertTimer) {
+        clearTimeout(revertTimer);
+        revertTimer = null;
+      }
+
       count = 0;
       isSwitched = false;
       timeLeft = INITIAL_TIME;
@@ -285,7 +314,10 @@
         startHintEl.style.display = "none";
       }
 
-      count += 1;
+      const isDangerZone = timeLeft <= DANGER_THRESHOLD;
+      const gain = isDangerZone ? DANGER_MULTIPLIER : 1;
+
+      count += gain;
       counterEl.textContent = count;
 
       // 最高記録を更新したら保存して右上に反映
@@ -295,16 +327,13 @@
         localStorage.setItem(STORAGE_KEY, String(bestScore));
       }
 
-      // 100回以降、1タップごとに5%（0.05）の確率で画像2に切り替え＆背景カラフル化
-      if (!isSwitched && count >= 100 && Math.random() < SWITCH_PROBABILITY) {
-        isSwitched = true;
-        img.src = rareImage;
-        document.body.classList.add("rainbow-bg");
-        counterEl.classList.add("switched");
+      // 70回以上、1タップごとに5%（0.05）の確率で画像2に切り替え＆背景カラフル化
+      if (!isSwitched && count >= RARE_MIN_COUNT && Math.random() < SWITCH_PROBABILITY) {
+        triggerRareMode();
       }
 
-      // 残り5秒以下なら延長用タップをカウント
-      if (timeLeft <= DANGER_THRESHOLD) {
+      // 残り5秒以下なら3倍カウントに加えて延長用タップ（100回で+4秒）を計測
+      if (isDangerZone) {
         dangerTaps += 1;
         if (dangerTaps >= TAPS_FOR_EXTEND) {
           timeLeft += EXTEND_SECONDS;
