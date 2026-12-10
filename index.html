@@ -30,7 +30,7 @@
     }
     #counter {
       position: fixed;
-      top: 62%; /* 画面中央のやや下（50%がど真ん中なので数値で高さ調整可） */
+      top: 62%; /* 画面中央のやや下 */
       left: 50%;
       transform: translate(-50%, -50%);
       color: rgba(255, 255, 255, 0.75);
@@ -38,7 +38,7 @@
       font-weight: bold;
       letter-spacing: 0.05em;
       user-select: none;
-      pointer-events: none; /* カウンター文字がタップの邪魔をしないようにする */
+      pointer-events: none;
       z-index: 1;
     }
   </style>
@@ -51,12 +51,17 @@
     const img = document.getElementById("dvd-img");
     const counterEl = document.getElementById("counter");
 
+    const nextImage = "photo2.jpg"; // 100回タップ後に切り替える画像
     let count = 0;
 
     // 画像をタップ・クリックしたときの処理
     img.addEventListener("pointerdown", () => {
       count += 1;
       counterEl.textContent = count;
+
+      if (count === 100) {
+        img.src = nextImage;
+      }
     });
 
     let x = 50;
