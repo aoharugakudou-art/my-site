@@ -16,6 +16,33 @@
       overflow: hidden;
       background-color: #000;
       font-family: sans-serif;
+      transition: background-color 0.4s ease;
+    }
+    /* 画像2の間だけ適用されるカラフル背景 */
+    body.rainbow-bg {
+      background: linear-gradient(
+        125deg,
+        #ff2a6d,
+        #ff9f1c,
+        #ffe600,
+        #05ffa1,
+        #01cdfe,
+        #b967ff,
+        #ff2a6d
+      );
+      background-size: 400% 400%;
+      animation: rainbowFlow 4s ease infinite;
+    }
+    @keyframes rainbowFlow {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
     }
     #dvd-img {
       position: absolute;
@@ -33,7 +60,7 @@
       top: 62%; /* 画面中央のやや下 */
       left: 50%;
       transform: translate(-50%, -50%);
-      color: rgba(255, 255, 255, 0.75);
+      color: rgba(255, 255, 255, 0.8);
       font-size: 36px;
       font-weight: bold;
       letter-spacing: 0.05em;
@@ -41,23 +68,26 @@
       pointer-events: none;
       z-index: 1;
       transition: color 0.2s, transform 0.2s;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
     #counter.switched {
-      color: #ffd700;
-      transform: translate(-50%, -50%) scale(1.15);
+      color: #fff;
+      transform: translate(-50%, -50%) scale(1.2);
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
     }
     /* 左上の残り時間表示 */
     #timer {
       position: fixed;
       top: 16px;
       left: 20px;
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(255, 255, 255, 0.95);
       font-size: 22px;
       font-weight: bold;
       letter-spacing: 0.05em;
       user-select: none;
       pointer-events: none;
       z-index: 3;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
       transition: color 0.2s, transform 0.2s;
     }
     /* 残り5秒以下の警告＆延長チャンス表示 */
@@ -70,12 +100,13 @@
       position: fixed;
       top: 48px;
       left: 20px;
-      color: #ff9f43;
+      color: #fff3b0;
       font-size: 14px;
       font-weight: bold;
       user-select: none;
       pointer-events: none;
       z-index: 3;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
       display: none;
     }
     /* 右上の最高記録表示 */
@@ -83,13 +114,14 @@
       position: fixed;
       top: 16px;
       right: 20px;
-      color: rgba(255, 255, 255, 0.8);
+      color: rgba(255, 255, 255, 0.9);
       font-size: 18px;
       font-weight: bold;
       letter-spacing: 0.05em;
       user-select: none;
       pointer-events: none;
       z-index: 3;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
     }
     /* 終了時のオーバーレイ */
     #game-over {
@@ -130,7 +162,7 @@
 </head>
 <body>
   <div id="timer">TIME: 30.0s</div>
-  <div id="extend-info">残り5秒チャンス！延長まであと 100 タップ</div>
+  <div id="extend-info">残り5秒チャンス！+4秒まであと 100 タップ</div>
   <div id="best-score">BEST: 0</div>
 
   <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
@@ -153,12 +185,13 @@
     const restartBtn = document.getElementById("restart-btn");
 
     const normalImage = "photo.jpg"; // 通常時の画像
-    const rareImage = "photo2.jpg";  // 100回以降、1%の確率で切り替わる画像
+    const rareImage = "photo2.jpg";  // 100回以降、5%の確率で切り替わる画像
 
     const INITIAL_TIME = 30.0;
     const DANGER_THRESHOLD = 5.0; // 残り5秒以下で延長チャンス発動
     const TAPS_FOR_EXTEND = 100;  // 延長に必要なタップ数
     const EXTEND_SECONDS = 4.0;   // 延長される秒数
+    const SWITCH_PROBABILITY = 0.05; // 5%の確率で画像2へ切り替え
 
     let count = 0;
     let isSwitched = false;
@@ -209,6 +242,7 @@
       lastTimestamp = null;
 
       img.src = normalImage;
+      document.body.classList.remove("rainbow-bg");
       counterEl.textContent = "0";
       counterEl.classList.remove("switched");
       gameOverEl.style.display = "none";
@@ -237,10 +271,11 @@
         localStorage.setItem(STORAGE_KEY, String(bestScore));
       }
 
-      // 100回以降、1タップごとに1%（0.01）の確率で画像2に切り替え
-      if (!isSwitched && count >= 100 && Math.random() < 0.01) {
+      // 100回以降、1タップごとに5%（0.05）の確率で画像2に切り替え＆背景カラフル化
+      if (!isSwitched && count >= 100 && Math.random() < SWITCH_PROBABILITY) {
         isSwitched = true;
         img.src = rareImage;
+        document.body.classList.add("rainbow-bg");
         counterEl.classList.add("switched");
       }
 
@@ -258,67 +293,4 @@
     // 画像のアニメーション＆タイマー更新処理
     let x = 50;
     let y = 50;
-    let vx = 3; // 横方向の速さ（px/フレーム）
-    let vy = 2.5; // 縦方向の速さ（px/フレーム）
-    let animationStarted = false;
-
-    function update(now) {
-      // タイマー経過の計算
-      if (isRunning && !isGameOver) {
-        if (lastTimestamp !== null) {
-          const deltaSec = (now - lastTimestamp) / 1000;
-          timeLeft -= deltaSec;
-        }
-        lastTimestamp = now;
-
-        if (timeLeft <= 0) {
-          finishGame();
-        } else {
-          renderTimer();
-        }
-      }
-
-      // 画像の移動（ゲームオーバー中も背景で跳ね返り続けます）
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const rect = img.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-
-      x += vx;
-      y += vy;
-
-      if (x <= 0) {
-        x = 0;
-        vx = Math.abs(vx);
-      } else if (x + w >= vw) {
-        x = vw - w;
-        vx = -Math.abs(vx);
-      }
-
-      if (y <= 0) {
-        y = 0;
-        vy = Math.abs(vy);
-      } else if (y + h >= vh) {
-        y = vh - h;
-        vy = -Math.abs(vy);
-      }
-
-      img.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      requestAnimationFrame(update);
-    }
-
-    function startAnimationOnce() {
-      if (!animationStarted) {
-        animationStarted = true;
-        requestAnimationFrame(update);
-      }
-    }
-
-    img.addEventListener("load", startAnimationOnce);
-    if (img.complete) {
-      startAnimationOnce();
-    }
-  </script>
-</body>
-</html>
+    let vx = 3; // 横方向の速さ（px
