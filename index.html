@@ -17,7 +17,6 @@
       background-color: #000;
       font-family: sans-serif;
       touch-action: manipulation;
-      cursor: pointer;
       transition: background-color 0.4s ease;
     }
     /* 画像2の間だけ適用されるカラフル背景 */
@@ -54,7 +53,7 @@
       height: auto;
       user-select: none;
       -webkit-user-drag: none;
-      pointer-events: none;
+      cursor: pointer;
       z-index: 2;
     }
     #counter {
@@ -183,7 +182,7 @@
 
   <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
   <div id="counter">0</div>
-  <div id="start-hint">TAP TO START</div>
+  <div id="start-hint">TAP THE IMAGE TO START</div>
 
   <div id="game-over">
     <h2>TIME UP!</h2>
@@ -214,6 +213,11 @@
     const SWITCH_PROBABILITY = 0.05;   // 5%の確率で画像2へ切り替え
     const REVERT_DELAY_MS = 3000;      // 3秒後に画像1へ戻す
 
+    const INITIAL_VX = 3;              // 初期の横方向速度（px/フレーム）
+    const INITIAL_VY = 2.5;            // 初期の縦方向速度（px/フレーム）
+    const MISS_TAPS_FOR_SPEEDUP = 10;  // 画像以外をタップする回数
+    const SPEED_MULTIPLIER = 1.5;      // 加速倍率
+
     let count = 0;
     let isSwitched = false;
     let revertTimer = null;
@@ -221,12 +225,19 @@
     let isRunning = false;
     let isGameOver = false;
     let dangerTaps = 0; // 残り5秒以下になってからのタップ回数
+    let missTaps = 0;   // 画像以外をタップした回数
     let lastTimestamp = null;
 
     // サイト訪問時の最高記録をブラウザから読み込む
     const STORAGE_KEY = "dvd_tap_best_score";
     let bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
     bestScoreEl.textContent = `BEST: ${bestScore}`;
+
+    // 画像の移動速度
+    let x = 50;
+    let y = 50;
+    let vx = INITIAL_VX;
+    let vy = INITIAL_VY;
 
     // 画像2から3秒後に画像1へ戻す
     function triggerRareMode() {
@@ -286,7 +297,11 @@
       isRunning = false;
       isGameOver = false;
       dangerTaps = 0;
+      missTaps = 0;
       lastTimestamp = null;
+
+      vx = INITIAL_VX;
+      vy = INITIAL_VY;
 
       img.src = normalImage;
       document.body.classList.remove("rainbow-bg");
@@ -302,10 +317,10 @@
       resetGame();
     });
 
-    // 画面のどこをタップ・クリックしても開始＆カウント
-    document.addEventListener("pointerdown", (e) => {
+    // 画像をタップ・クリックしたときだけ開始＆カウント
+    img.addEventListener("pointerdown", (e) => {
+      e.stopPropagation(); // document側の「画像以外タップ」へ流れないようにする
       if (isGameOver) return;
-      if (e.target.closest("#game-over")) return;
 
       // 最初のタップでカウントダウン開始
       if (!isRunning) {
@@ -343,11 +358,19 @@
       }
     });
 
+    // 画像以外をタップしたとき、10回ごとに移動スピードを1.5倍にする
+    document.addEventListener("pointerdown", (e) => {
+      if (!isRunning || isGameOver) return;
+      if (e.target.closest("#dvd-img") || e.target.closest("#game-over")) return;
+
+      missTaps += 1;
+      if (missTaps % MISS_TAPS_FOR_SPEEDUP === 0) {
+        vx *= SPEED_MULTIPLIER;
+        vy *= SPEED_MULTIPLIER;
+      }
+    });
+
     // 画像のアニメーション＆タイマー更新処理
-    let x = 50;
-    let y = 50;
-    let vx = 3; // 横方向の速さ（px/フレーム）
-    let vy = 2.5; // 縦方向の速さ（px/フレーム）
     let animationStarted = false;
 
     function update(now) {
