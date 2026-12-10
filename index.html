@@ -40,34 +40,97 @@
       user-select: none;
       pointer-events: none;
       z-index: 1;
+      transition: color 0.2s, transform 0.2s;
+    }
+    /* ボーナスタイム中のカウンター強調 */
+    #counter.bonus {
+      color: #ffd700;
+      transform: translate(-50%, -50%) scale(1.2);
+    }
+    /* 右上の最高記録表示 */
+    #best-score {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      user-select: none;
+      pointer-events: none;
+      z-index: 3;
     }
   </style>
 </head>
 <body>
+  <div id="best-score">BEST: 0</div>
   <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
   <div id="counter">0</div>
 
   <script>
     const img = document.getElementById("dvd-img");
     const counterEl = document.getElementById("counter");
+    const bestScoreEl = document.getElementById("best-score");
 
-    const nextImage = "photo2.jpg"; // 100回タップ後に切り替える画像
+    const normalImage = "photo.jpg";  // 通常時の画像
+    const bonusImage = "photo2.jpg";  // 100回ごとの4秒間に表示する画像
+
     let count = 0;
+    let isBonus = false;
+    let bonusTimer = null;
+    let nextBonusAt = 100; // 次にボーナスが発動する回数（100, 200, 300...）
+
+    // サイト訪問時の最高記録をブラウザから読み込む
+    const STORAGE_KEY = "dvd_tap_best_score";
+    let bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+    bestScoreEl.textContent = `BEST: ${bestScore}`;
+
+    // 4秒間のボーナスタイムを開始する関数
+    function startBonusMode() {
+      isBonus = true;
+      img.src = bonusImage;
+      counterEl.classList.add("bonus");
+
+      // すでにタイマーが動いていたらリセットして4秒延長
+      if (bonusTimer) {
+        clearTimeout(bonusTimer);
+      }
+
+      bonusTimer = setTimeout(() => {
+        isBonus = false;
+        img.src = normalImage;
+        counterEl.classList.remove("bonus");
+        bonusTimer = null;
+      }, 4000); // 4000ミリ秒 = 4秒
+    }
 
     // 画像をタップ・クリックしたときの処理
     img.addEventListener("pointerdown", () => {
-      count += 1;
+      // ボーナス中は+3、通常時は+1
+      count += isBonus ? 3 : 1;
       counterEl.textContent = count;
 
-      if (count === 100) {
-        img.src = nextImage;
+      // 最高記録を更新したら保存して右上に反映
+      if (count > bestScore) {
+        bestScore = count;
+        bestScoreEl.textContent = `BEST: ${bestScore}`;
+        localStorage.setItem(STORAGE_KEY, String(bestScore));
+      }
+
+      // 100回ごと（100, 200, 300...）のラインに到達したらボーナス発動
+      if (count >= nextBonusAt) {
+        // 次の目標を次の100の倍数に設定（例: 100なら200へ）
+        nextBonusAt = (Math.floor(count / 100) + 1) * 100;
+        startBonusMode();
       }
     });
 
+    // 画像のアニメーション処理（画像切り替え時に再登録されないよう1回だけ開始）
     let x = 50;
     let y = 50;
     let vx = 3; // 横方向の速さ（px/フレーム）
     let vy = 2.5; // 縦方向の速さ（px/フレーム）
+    let animationStarted = false;
 
     function update() {
       const vw = window.innerWidth;
@@ -101,12 +164,16 @@
       requestAnimationFrame(update);
     }
 
-    // 画像読み込み後に開始
-    img.addEventListener("load", () => {
-      requestAnimationFrame(update);
-    });
+    function startAnimationOnce() {
+      if (!animationStarted) {
+        animationStarted = true;
+        requestAnimationFrame(update);
+      }
+    }
+
+    img.addEventListener("load", startAnimationOnce);
     if (img.complete) {
-      requestAnimationFrame(update);
+      startAnimationOnce();
     }
   </script>
 </body>
