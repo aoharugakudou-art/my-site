@@ -129,7 +129,7 @@
     #banner {
       display: none;
       position: absolute;
-      top: 115px;
+      top: 124px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(16, 185, 129, 0.92);
@@ -163,7 +163,7 @@
     .screen {
       position: absolute;
       inset: 0;
-      background: rgba(4, 8, 22, 0.86);
+      background: rgba(4, 8, 22, 0.88);
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -191,7 +191,7 @@
       font-size: 14px;
       line-height: 1.7;
       color: #cbd5e1;
-      max-width: 340px;
+      max-width: 350px;
       margin-bottom: 24px;
     }
 
@@ -210,6 +210,97 @@
     .play-btn:active {
       transform: scale(0.97);
     }
+
+    /* 80体撃破スキル選択モーダル */
+    #skill-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 8, 22, 0.9);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 35;
+    }
+
+    #skill-modal.active {
+      display: flex;
+    }
+
+    #skill-modal h2 {
+      font-size: 22px;
+      font-weight: 900;
+      color: #fde047;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    #skill-modal .skill-lead {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .skill-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .skill-card {
+      cursor: pointer;
+      text-align: left;
+      background: rgba(15, 28, 62, 0.95);
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+      color: #fff;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .skill-card:hover {
+      transform: translateY(-2px);
+      border-color: #fde047;
+      background: rgba(24, 42, 88, 0.98);
+    }
+
+    .skill-card.thunder {
+      border-color: rgba(250, 204, 21, 0.65);
+    }
+
+    .skill-card.missile {
+      border-color: rgba(251, 113, 133, 0.65);
+    }
+
+    .skill-title {
+      font-size: 17px;
+      font-weight: 900;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .skill-card.thunder .skill-title { color: #fde047; }
+    .skill-card.missile .skill-title { color: #fda4af; }
+
+    .skill-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .skill-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
   </style>
 </head>
 <body>
@@ -225,8 +316,8 @@
         </div>
         <div class="hud-box" style="text-align:right;">
           <div class="hud-label">DESTROYED</div>
-          <div id="kill-text" class="hud-val">0 / 100</div>
-          <div id="stat-sub" class="hud-sub">ATK x1.00 | 敵HP 10</div>
+          <div id="kill-text" class="hud-val">0 / 150</div>
+          <div id="stat-sub" class="hud-sub">ATK x1.00 | 出現 x1.00 | 敵HP 10</div>
         </div>
       </div>
 
@@ -243,12 +334,42 @@
     <div id="banner"></div>
     <div id="warning">WARNING: BOSS</div>
 
+    <!-- 80体撃破スキル選択 -->
+    <div id="skill-modal">
+      <h2>80体撃破 特殊武装選択！</h2>
+      <div class="skill-lead">どちらか1つを選択して獲得してください</div>
+      <div class="skill-cards">
+        <button type="button" id="pick-thunder" class="skill-card thunder" onclick="window.chooseSkill('thunder')">
+          <div class="skill-title">
+            <span>⚡ 白倉の雷</span>
+            <span class="skill-tag">連鎖電撃</span>
+          </div>
+          <div class="skill-desc">
+            攻撃力ヒット時などに周囲の敵<strong>最大3体</strong>へ雷連鎖！<br>
+            1体あたり<strong>自機攻撃力の半分（0.5倍）</strong>のダメージを与えます。
+          </div>
+        </button>
+
+        <button type="button" id="pick-missile" class="skill-card missile" onclick="window.chooseSkill('missile')">
+          <div class="skill-title">
+            <span>🚀 白倉のミサイル</span>
+            <span class="skill-tag">約3秒ごと発射</span>
+          </div>
+          <div class="skill-desc">
+            <strong>約3秒ごと</strong>に追尾ミサイルを1発発射！<br>
+            着弾すると<strong>10ダメージ</strong>を与えます。
+          </div>
+        </button>
+      </div>
+    </div>
+
     <div id="start-screen" class="screen">
       <h1>STAR STRIKER</h1>
       <p>
         左右キー / マウス / タッチドラッグで移動<br>
-        <strong>10体撃破ごと</strong>に攻撃力1.2倍＆敵HP半減<br>
-        <strong>100体</strong>撃破で巨大ボス出現！
+        <strong>15体撃破ごと</strong>に攻撃力1.1倍（敵HPは10固定）<br>
+        <strong>30体撃破ごと</strong>に出現数1.3倍 / <strong>80体</strong>で武装選択<br>
+        <strong>150体</strong>撃破で巨大ボス出現！
       </p>
       <button type="button" id="start-btn" class="play-btn" onclick="window.startGame()">GAME START</button>
     </div>
@@ -268,12 +389,13 @@
 
     const PLAYER_MAX_HP = 30;
     const BASE_ATK = 1;
+    const FIXED_ENEMY_HP = 10;
     const ENEMY_SIZE = 44;
-    const BASE_ENEMY_HP = 10;
     const BOSS_SIZE = ENEMY_SIZE * 5;
     const BOSS_MAX_HP = 300;
     const BOSS_ATK = 100;
-    const BOSS_TRIGGER = 100;
+    const BOSS_TRIGGER = 150;
+    const SKILL_TRIGGER = 80;
     const BOSS_EXTRA_LIMIT = 30;
 
     // 敵画像（photo.jpg / photo2.jpg）
@@ -287,7 +409,6 @@
     bossImg.onload = () => { bossImgOk = true; };
     bossImg.src = 'photo2.jpg';
 
-    // 背景の星
     const stars = Array.from({ length: 70 }, (_, i) => ({
       x: Math.random() * W,
       y: Math.random() * H,
@@ -295,7 +416,7 @@
       v: i < 40 ? 40 : i < 58 ? 85 : 140
     }));
 
-    let state = 'TITLE'; // 'TITLE' | 'PLAY' | 'END'
+    let state = 'TITLE'; // 'TITLE' | 'PLAY' | 'SKILL_SELECT' | 'END'
     let lastTs = 0;
 
     let player = {
@@ -313,12 +434,20 @@
 
     let bullets = [];
     let enemies = [];
+    let missiles = [];
     let bossBullets = [];
     let explosions = [];
     let sparks = [];
+    let lightnings = [];
 
     let kills = 0;
-    let stage = 0;
+    let atkStage = 0;       // 15体ごと
+    let spawnStage = 0;     // 30体ごと
+    let skillOffered = false;
+    let selectedSkill = null; // null | 'thunder' | 'missile'
+    let thunderCooldown = 0;
+    let missileCooldown = 3.0;
+
     let spawnTimer = 0;
     let bossActive = false;
     let bossExtraCount = 0;
@@ -326,7 +455,6 @@
     let bannerTimer = 0;
     let warnTimer = 0;
 
-    // 入力
     const keyState = { left: false, right: false };
     let dragX = null;
     let dragging = false;
@@ -361,15 +489,18 @@
     });
 
     function currentAtk() {
-      return BASE_ATK * Math.pow(1.2, stage);
+      return BASE_ATK * Math.pow(1.1, atkStage);
     }
 
-    function currentEnemyHp() {
-      return BASE_ENEMY_HP * Math.pow(0.5, stage);
+    function currentSpawnMult() {
+      return Math.pow(1.3, spawnStage);
     }
 
-    function fmtNum(n) {
-      return n >= 1 ? Number(n.toFixed(2)).toString() : n.toFixed(3);
+    function showBanner(text) {
+      bannerTimer = 1.8;
+      const bEl = document.getElementById('banner');
+      bEl.textContent = text;
+      bEl.style.display = 'block';
     }
 
     function refreshHud() {
@@ -381,8 +512,14 @@
         ? `${kills}`
         : `${Math.min(kills, BOSS_TRIGGER)} / ${BOSS_TRIGGER}`;
 
+      const skillLabel = selectedSkill === 'thunder'
+        ? ' | ⚡白倉の雷'
+        : selectedSkill === 'missile'
+          ? ' | 🚀白倉のミサイル'
+          : '';
+
       document.getElementById('stat-sub').textContent =
-        `ATK x${currentAtk().toFixed(2)} | 敵HP ${fmtNum(currentEnemyHp())}`;
+        `ATK x${currentAtk().toFixed(2)} | 出現 x${currentSpawnMult().toFixed(2)} | 敵HP ${FIXED_ENEMY_HP}${skillLabel}`;
 
       const bossHud = document.getElementById('boss-hud');
       if (bossActive && boss) {
@@ -401,6 +538,7 @@
       document.getElementById('start-screen').classList.add('hide');
       document.getElementById('end-screen').classList.add('hide');
       document.getElementById('end-screen').classList.remove('over', 'clear');
+      document.getElementById('skill-modal').classList.remove('active');
       document.getElementById('banner').style.display = 'none';
       document.getElementById('warning').style.display = 'none';
 
@@ -414,12 +552,20 @@
 
       bullets = [];
       enemies = [];
+      missiles = [];
       bossBullets = [];
       explosions = [];
       sparks = [];
+      lightnings = [];
 
       kills = 0;
-      stage = 0;
+      atkStage = 0;
+      spawnStage = 0;
+      skillOffered = false;
+      selectedSkill = null;
+      thunderCooldown = 0;
+      missileCooldown = 3.0;
+
       spawnTimer = 0.1;
       bossActive = false;
       bossExtraCount = 0;
@@ -430,11 +576,27 @@
 
       state = 'PLAY';
       refreshHud();
-      spawnEnemy();
+      spawnEnemyWave();
+    };
+
+    window.chooseSkill = function (skillType) {
+      if (state !== 'SKILL_SELECT') return;
+      selectedSkill = skillType;
+      thunderCooldown = 0;
+      missileCooldown = 0.2;
+      document.getElementById('skill-modal').classList.remove('active');
+      state = 'PLAY';
+      showBanner(
+        skillType === 'thunder'
+          ? '⚡ 白倉の雷を獲得！（周囲3体へ0.5倍連鎖）'
+          : '🚀 白倉のミサイルを獲得！（約3秒ごとに10ダメージ）'
+      );
+      refreshHud();
     };
 
     function finishGame(win) {
       state = 'END';
+      document.getElementById('skill-modal').classList.remove('active');
       const endScreen = document.getElementById('end-screen');
       endScreen.classList.remove('hide', 'over', 'clear');
       endScreen.classList.add(win ? 'clear' : 'over');
@@ -444,25 +606,40 @@
         : `自機のHPが0になりました…<br>ザコ撃破数: <strong>${kills}</strong>体`;
     }
 
-    function spawnEnemy() {
+    function spawnOneEnemy() {
       if (bossActive) {
-        if (bossExtraCount >= BOSS_EXTRA_LIMIT) return;
+        if (bossExtraCount >= BOSS_EXTRA_LIMIT) return false;
         bossExtraCount++;
-        refreshHud();
       }
-      const hp = currentEnemyHp();
       const x = 35 + Math.random() * (W - 70);
       enemies.push({
         x,
-        y: -ENEMY_SIZE,
+        y: -ENEMY_SIZE - Math.random() * 40,
         size: ENEMY_SIZE,
         r: ENEMY_SIZE * 0.45,
         vy: 140 + Math.random() * 85,
         vx: (Math.random() - 0.5) * 40,
-        hp,
-        maxHp: hp,
+        hp: FIXED_ENEMY_HP,
+        maxHp: FIXED_ENEMY_HP,
         flash: 0
       });
+      return true;
+    }
+
+    // 30体ごとの出現数1.3倍を反映してザコを出現させる
+    function spawnEnemyWave() {
+      const mult = currentSpawnMult();
+      const baseCount = Math.floor(mult);
+      const frac = mult - baseCount;
+      const count = Math.max(1, baseCount + (Math.random() < frac ? 1 : 0));
+
+      let spawned = false;
+      for (let i = 0; i < count; i++) {
+        if (spawnOneEnemy()) spawned = true;
+      }
+      if (spawned && bossActive) {
+        refreshHud();
+      }
     }
 
     function spawnBoss() {
@@ -520,6 +697,101 @@
       if (player.hp <= 0) finishGame(false);
     }
 
+    function onEnemyKilled(enemyIndex) {
+      const e = enemies[enemyIndex];
+      addExplosion(e.x, e.y, false);
+      enemies.splice(enemyIndex, 1);
+      kills++;
+
+      // 15体ごとに攻撃力1.1倍
+      const nextAtkStage = Math.floor(kills / 15);
+      let msg = '';
+      if (nextAtkStage > atkStage) {
+        atkStage = nextAtkStage;
+        msg = `${kills}体撃破! 攻撃力 x${currentAtk().toFixed(2)}`;
+      }
+
+      // 30体ごとに出現数1.3倍
+      const nextSpawnStage = Math.floor(kills / 30);
+      if (nextSpawnStage > spawnStage) {
+        spawnStage = nextSpawnStage;
+        msg = `${kills}体撃破! 出現数 x${currentSpawnMult().toFixed(2)}`;
+      }
+
+      if (msg) showBanner(msg);
+      refreshHud();
+
+      // 80体付近でスキル選択を獲得
+      if (!skillOffered && kills >= SKILL_TRIGGER) {
+        skillOffered = true;
+        state = 'SKILL_SELECT';
+        document.getElementById('skill-modal').classList.add('active');
+        return;
+      }
+
+      // 150体撃破でボス出現
+      if (kills >= BOSS_TRIGGER && !bossActive) {
+        spawnBoss();
+      }
+    }
+
+    // 白倉の雷：自機攻撃力の半分のダメージを周りの敵最大3体に連鎖
+    function triggerShirakuraThunder(originX, originY, excludeEnemy) {
+      const chainDmg = currentAtk() * 0.5;
+      const candidates = [];
+
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (e === excludeEnemy || e.hp <= 0) continue;
+        const d = Math.hypot(e.x - originX, e.y - originY);
+        candidates.push({ enemy: e, dist: d });
+      }
+
+      candidates.sort((a, b) => a.dist - b.dist);
+      const targets = candidates.slice(0, 3);
+      if (targets.length === 0) return;
+
+      let prevX = originX;
+      let prevY = originY;
+
+      for (const item of targets) {
+        const target = item.enemy;
+        lightnings.push({
+          x1: prevX,
+          y1: prevY,
+          x2: target.x,
+          y2: target.y,
+          life: 0,
+          maxLife: 0.22
+        });
+        prevX = target.x;
+        prevY = target.y;
+
+        target.hp -= chainDmg;
+        target.flash = 0.1;
+      }
+
+      // 連鎖ダメージでHPが0になった敵を処理（後ろから削除）
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (enemies[i].hp <= 0.0001) {
+          onEnemyKilled(i);
+          if (state !== 'PLAY') return;
+        }
+      }
+    }
+
+    // 白倉のミサイル：約3秒ごとに1発発射、10ダメージ
+    function fireShirakuraMissile() {
+      missiles.push({
+        x: player.x,
+        y: player.y - 24,
+        vx: (Math.random() - 0.5) * 120,
+        vy: -320,
+        r: 7,
+        dmg: 10
+      });
+    }
+
     function update(dt) {
       for (const s of stars) {
         s.y += s.v * dt;
@@ -541,6 +813,19 @@
       if (warnTimer > 0) {
         warnTimer -= dt;
         if (warnTimer <= 0) document.getElementById('warning').style.display = 'none';
+      }
+
+      if (thunderCooldown > 0) {
+        thunderCooldown = Math.max(0, thunderCooldown - dt);
+      }
+
+      // 白倉のミサイル（約3秒ごとに1発）
+      if (selectedSkill === 'missile') {
+        missileCooldown -= dt;
+        if (missileCooldown <= 0) {
+          missileCooldown = 3.0;
+          fireShirakuraMissile();
+        }
       }
 
       // プレイヤー移動
@@ -574,11 +859,12 @@
         if (bullets[i].y < -20) bullets.splice(i, 1);
       }
 
-      // ザコ出現
+      // ザコ出現（出現間隔を30体ごとの倍率で短縮＋1回で複数出現）
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
-        spawnTimer = bossActive ? 0.8 : 0.32;
-        spawnEnemy();
+        const baseInterval = bossActive ? 0.9 : 0.42;
+        spawnTimer = Math.max(0.14, baseInterval / Math.sqrt(currentSpawnMult()));
+        spawnEnemyWave();
       }
 
       // ザコ更新
@@ -598,25 +884,17 @@
             bullets.splice(j, 1);
             e.hp -= b.dmg;
             e.flash = 0.08;
+
+            if (selectedSkill === 'thunder' && thunderCooldown <= 0) {
+              thunderCooldown = 0.35;
+              triggerShirakuraThunder(e.x, e.y, e);
+              if (state !== 'PLAY') return;
+            }
+
             if (e.hp <= 0.0001) {
               dead = true;
-              addExplosion(e.x, e.y, false);
-              enemies.splice(i, 1);
-              kills++;
-
-              const nextStage = Math.floor(kills / 10);
-              if (nextStage > stage) {
-                stage = nextStage;
-                bannerTimer = 1.6;
-                const bEl = document.getElementById('banner');
-                bEl.textContent = `${kills}体撃破! ATK x${currentAtk().toFixed(2)} / 敵HP ${fmtNum(currentEnemyHp())}`;
-                bEl.style.display = 'block';
-              }
-              refreshHud();
-
-              if (kills >= BOSS_TRIGGER && !bossActive) {
-                spawnBoss();
-              }
+              onEnemyKilled(i);
+              if (state !== 'PLAY') return;
               break;
             }
           }
@@ -633,6 +911,77 @@
         }
 
         if (e.y > H + 60) enemies.splice(i, 1);
+      }
+
+      // 白倉のミサイル更新（追尾＋10ダメージ）
+      for (let i = missiles.length - 1; i >= 0; i--) {
+        const m = missiles[i];
+        let target = null;
+        let bestDist = Infinity;
+
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - m.x, e.y - m.y);
+          if (d < bestDist) {
+            bestDist = d;
+            target = e;
+          }
+        }
+        if (!target && bossActive && boss) {
+          target = boss;
+        }
+
+        if (target) {
+          const desiredAng = Math.atan2(target.y - m.y, target.x - m.x);
+          const speed = 420;
+          const desiredVx = Math.cos(desiredAng) * speed;
+          const desiredVy = Math.sin(desiredAng) * speed;
+          m.vx += (desiredVx - m.vx) * Math.min(1, dt * 8);
+          m.vy += (desiredVy - m.vy) * Math.min(1, dt * 8);
+        } else {
+          m.vy -= 420 * dt;
+        }
+
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+
+        let hit = false;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const e = enemies[j];
+          const d = Math.hypot(e.x - m.x, e.y - m.y);
+          if (d <= e.r + m.r + 6) {
+            hit = true;
+            addExplosion(m.x, m.y, false);
+            e.hp -= m.dmg;
+            e.flash = 0.1;
+            if (e.hp <= 0.0001) {
+              onEnemyKilled(j);
+              if (state !== 'PLAY') return;
+            }
+            break;
+          }
+        }
+
+        if (!hit && bossActive && boss) {
+          const d = Math.hypot(boss.x - m.x, boss.y - m.y);
+          if (d <= boss.r + m.r + 8) {
+            hit = true;
+            addExplosion(m.x, m.y, false);
+            boss.hp -= m.dmg;
+            boss.flash = 0.08;
+            refreshHud();
+            if (boss.hp <= 0) {
+              addExplosion(boss.x, boss.y, true);
+              boss = null;
+              bossBullets = [];
+              finishGame(true);
+              return;
+            }
+          }
+        }
+
+        if (hit || m.x < -40 || m.x > W + 40 || m.y < -40 || m.y > H + 40) {
+          missiles.splice(i, 1);
+        }
       }
 
       // ボス更新
@@ -732,6 +1081,10 @@
         sp.y += sp.vy * dt;
         if (sp.life >= sp.maxLife) sparks.splice(i, 1);
       }
+      for (let i = lightnings.length - 1; i >= 0; i--) {
+        lightnings[i].life += dt;
+        if (lightnings[i].life >= lightnings[i].maxLife) lightnings.splice(i, 1);
+      }
     }
 
     function drawPlane() {
@@ -740,7 +1093,6 @@
       ctx.translate(player.x, player.y);
       ctx.rotate(player.tilt);
 
-      // 噴射炎
       const fl = 14 + Math.random() * 10;
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
@@ -750,7 +1102,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 主翼
       ctx.fillStyle = '#0284c7';
       ctx.beginPath();
       ctx.moveTo(0, -14);
@@ -760,7 +1111,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 機体
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.moveTo(0, -28);
@@ -770,7 +1120,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // コックピット
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
       ctx.ellipse(0, -5, 4, 9, 0, 0, Math.PI * 2);
@@ -830,6 +1179,24 @@
         ctx.fillRect(b.x - 1.5, b.y - 8, 3, 12);
       }
 
+      // 白倉のミサイル
+      for (const m of missiles) {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        const ang = Math.atan2(m.vy, m.vx) + Math.PI / 2;
+        ctx.rotate(ang);
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(6, 7);
+        ctx.lineTo(-6, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-2.5, 7, 5, 7);
+        ctx.restore();
+      }
+
       // ザコ
       for (const e of enemies) {
         drawCircleImg(enemyImg, enemyImgOk, e.x, e.y, e.size, '#fb7185', e.flash);
@@ -850,6 +1217,23 @@
         ctx.beginPath();
         ctx.arc(bb.x, bb.y, bb.r * 0.45, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // 白倉の雷エフェクト
+      for (const ln of lightnings) {
+        const a = Math.max(0, 1 - ln.life / ln.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(ln.x1, ln.y1);
+        const midX = (ln.x1 + ln.x2) / 2 + (Math.random() - 0.5) * 26;
+        const midY = (ln.y1 + ln.y2) / 2 + (Math.random() - 0.5) * 26;
+        ctx.lineTo(midX, midY);
+        ctx.lineTo(ln.x2, ln.y2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // 自機
