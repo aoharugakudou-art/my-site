@@ -28,7 +28,7 @@
   </style>
 </head>
 <body>
-<img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
+  <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
 
   <script>
     const img = document.getElementById("dvd-img");
@@ -68,7 +68,7 @@
 
       img.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       requestAnimationFrame(update);
-    
+    }
 
     // 画像読み込み後に開始
     img.addEventListener("load", () => {
