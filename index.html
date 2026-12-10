@@ -16,6 +16,8 @@
       overflow: hidden;
       background-color: #000;
       font-family: sans-serif;
+      touch-action: manipulation;
+      cursor: pointer;
       transition: background-color 0.4s ease;
     }
     /* 画像2の間だけ適用されるカラフル背景 */
@@ -52,7 +54,7 @@
       height: auto;
       user-select: none;
       -webkit-user-drag: none;
-      cursor: pointer;
+      pointer-events: none;
       z-index: 2;
     }
     #counter {
@@ -74,6 +76,19 @@
       color: #fff;
       transform: translate(-50%, -50%) scale(1.2);
       text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+    }
+    #start-hint {
+      position: fixed;
+      top: 72%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 0.12em;
+      user-select: none;
+      pointer-events: none;
+      z-index: 1;
     }
     /* 左上の残り時間表示 */
     #timer {
@@ -136,6 +151,7 @@
       z-index: 10;
       gap: 16px;
       text-align: center;
+      cursor: default;
     }
     #game-over h2 {
       font-size: 36px;
@@ -167,16 +183,18 @@
 
   <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
   <div id="counter">0</div>
+  <div id="start-hint">TAP TO START</div>
 
   <div id="game-over">
     <h2>TIME UP!</h2>
     <p id="final-score">SCORE: 0</p>
-    <button id="restart-btn">もう一度遊ぶ</button>
+    <button id="restart-btn" type="button">もう一度遊ぶ</button>
   </div>
 
   <script>
     const img = document.getElementById("dvd-img");
     const counterEl = document.getElementById("counter");
+    const startHintEl = document.getElementById("start-hint");
     const timerEl = document.getElementById("timer");
     const extendInfoEl = document.getElementById("extend-info");
     const bestScoreEl = document.getElementById("best-score");
@@ -245,20 +263,26 @@
       document.body.classList.remove("rainbow-bg");
       counterEl.textContent = "0";
       counterEl.classList.remove("switched");
+      startHintEl.style.display = "block";
       gameOverEl.style.display = "none";
       renderTimer();
     }
 
-    restartBtn.addEventListener("pointerdown", resetGame);
+    restartBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetGame();
+    });
 
-    // 画像をタップ・クリックしたときの処理
-    img.addEventListener("pointerdown", () => {
+    // 画面のどこをタップ・クリックしても開始＆カウント
+    document.addEventListener("pointerdown", (e) => {
       if (isGameOver) return;
+      if (e.target.closest("#game-over")) return;
 
       // 最初のタップでカウントダウン開始
       if (!isRunning) {
         isRunning = true;
         lastTimestamp = performance.now();
+        startHintEl.style.display = "none";
       }
 
       count += 1;
@@ -293,4 +317,67 @@
     // 画像のアニメーション＆タイマー更新処理
     let x = 50;
     let y = 50;
-    let vx = 3; // 横方向の速さ（px
+    let vx = 3; // 横方向の速さ（px/フレーム）
+    let vy = 2.5; // 縦方向の速さ（px/フレーム）
+    let animationStarted = false;
+
+    function update(now) {
+      // タイマー経過の計算
+      if (isRunning && !isGameOver) {
+        if (lastTimestamp !== null) {
+          const deltaSec = (now - lastTimestamp) / 1000;
+          timeLeft -= deltaSec;
+        }
+        lastTimestamp = now;
+
+        if (timeLeft <= 0) {
+          finishGame();
+        } else {
+          renderTimer();
+        }
+      }
+
+      // 画像の移動
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const rect = img.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      x += vx;
+      y += vy;
+
+      if (x <= 0) {
+        x = 0;
+        vx = Math.abs(vx);
+      } else if (x + w >= vw) {
+        x = vw - w;
+        vx = -Math.abs(vx);
+      }
+
+      if (y <= 0) {
+        y = 0;
+        vy = Math.abs(vy);
+      } else if (y + h >= vh) {
+        y = vh - h;
+        vy = -Math.abs(vy);
+      }
+
+      img.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      requestAnimationFrame(update);
+    }
+
+    function startAnimationOnce() {
+      if (!animationStarted) {
+        animationStarted = true;
+        requestAnimationFrame(update);
+      }
+    }
+
+    img.addEventListener("load", startAnimationOnce);
+    if (img.complete) {
+      startAnimationOnce();
+    }
+  </script>
+</body>
+</html>
