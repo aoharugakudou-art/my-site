@@ -2,434 +2,781 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DVD Bounce</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STAR STRIKER - Vertical Shooting</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
     }
+
     html, body {
       width: 100%;
       height: 100%;
+      background-color: #050814;
+      display: flex;
+      justify-content: center;
+      align-items: center;
       overflow: hidden;
-      background-color: #000;
-      font-family: sans-serif;
-      touch-action: manipulation;
-      transition: background-color 0.4s ease;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      color: #ffffff;
     }
-    /* 画像2の間だけ適用されるカラフル背景 */
-    body.rainbow-bg {
-      background: linear-gradient(
-        125deg,
-        #ff2a6d,
-        #ff9f1c,
-        #ffe600,
-        #05ffa1,
-        #01cdfe,
-        #b967ff,
-        #ff2a6d
-      );
-      background-size: 400% 400%;
-      animation: rainbowFlow 4s ease infinite;
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      max-height: 860px;
+      background: #070b1e;
+      box-shadow: 0 0 40px rgba(0, 210, 255, 0.25);
+      border-left: 1px solid rgba(0, 210, 255, 0.2);
+      border-right: 1px solid rgba(0, 210, 255, 0.2);
+      overflow: hidden;
     }
-    @keyframes rainbowFlow {
-      0% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-      100% {
-        background-position: 0% 50%;
-      }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
-    #dvd-img {
+
+    /* 上部HUD */
+    #hud {
       position: absolute;
       top: 0;
       left: 0;
-      width: 160px; /* 画像サイズに合わせて調整 */
-      height: auto;
-      user-select: none;
-      -webkit-user-drag: none;
-      cursor: pointer;
-      z-index: 2;
-    }
-    #counter {
-      position: fixed;
-      top: 62%; /* 画面中央のやや下 */
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: rgba(255, 255, 255, 0.8);
-      font-size: 36px;
-      font-weight: bold;
-      letter-spacing: 0.05em;
-      user-select: none;
+      width: 100%;
+      padding: 12px 14px;
       pointer-events: none;
-      z-index: 1;
-      transition: color 0.2s, transform 0.2s;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-    }
-    #counter.switched {
-      color: #fff;
-      transform: translate(-50%, -50%) scale(1.2);
-      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
-    }
-    #start-hint {
-      position: fixed;
-      top: 72%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 14px;
-      font-weight: bold;
-      letter-spacing: 0.12em;
-      user-select: none;
-      pointer-events: none;
-      z-index: 1;
-    }
-    /* 左上の残り時間表示 */
-    #timer {
-      position: fixed;
-      top: 16px;
-      left: 20px;
-      color: rgba(255, 255, 255, 0.95);
-      font-size: 22px;
-      font-weight: bold;
-      letter-spacing: 0.05em;
-      user-select: none;
-      pointer-events: none;
-      z-index: 3;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-      transition: color 0.2s, transform 0.2s;
-    }
-    /* 残り5秒以下の警告＆延長チャンス表示 */
-    #timer.danger {
-      color: #ff4d4d;
-      transform: scale(1.08);
-    }
-    /* 延長ゲージの案内表示 */
-    #extend-info {
-      position: fixed;
-      top: 48px;
-      left: 20px;
-      color: #fff3b0;
-      font-size: 14px;
-      font-weight: bold;
-      user-select: none;
-      pointer-events: none;
-      z-index: 3;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-      display: none;
-    }
-    /* 右上の最高記録表示 */
-    #best-score {
-      position: fixed;
-      top: 16px;
-      right: 20px;
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 18px;
-      font-weight: bold;
-      letter-spacing: 0.05em;
-      user-select: none;
-      pointer-events: none;
-      z-index: 3;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-    }
-    /* 終了時のオーバーレイ */
-    #game-over {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
       z-index: 10;
-      gap: 16px;
-      text-align: center;
-      cursor: default;
+      background: linear-gradient(to bottom, rgba(4, 8, 22, 0.88) 0%, rgba(4, 8, 22, 0.45) 75%, rgba(4, 8, 22, 0) 100%);
     }
-    #game-over h2 {
-      font-size: 36px;
+
+    .hud-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(12, 22, 48, 0.78);
+      border: 1px solid rgba(0, 225, 255, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hp-box {
+      flex: 1.25;
+    }
+
+    .kill-box {
+      flex: 1;
+      text-align: right;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
       letter-spacing: 0.08em;
+      color: #7dd3fc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
     }
-    #game-over p {
-      font-size: 22px;
+
+    .kill-box .stat-label {
+      justify-content: flex-end;
     }
-    #restart-btn {
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #player-hp-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #00f2fe, #38ef7d);
+      border-radius: 999px;
+      transition: width 0.12s ease-out, background 0.2s;
+    }
+
+    /* ボスHPバー */
+    #boss-hud {
       margin-top: 8px;
-      padding: 12px 28px;
-      font-size: 18px;
-      font-weight: bold;
-      color: #000;
-      background: #fff;
+      background: rgba(45, 8, 24, 0.85);
+      border: 1px solid rgba(255, 65, 108, 0.65);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: none;
+      box-shadow: 0 0 15px rgba(255, 45, 85, 0.3);
+    }
+
+    #boss-hud.active {
+      display: block;
+    }
+
+    .boss-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ff6b8b;
+      margin-bottom: 4px;
+      letter-spacing: 0.06em;
+    }
+
+    #boss-hp-bar {
+      width: 100%;
+      height: 11px;
+      background: linear-gradient(90deg, #ff0844, #ffb199);
+      border-radius: 999px;
+      transition: width 0.1s ease-out;
+    }
+
+    #boss-reinforce-info {
+      font-size: 11px;
+      color: #ffd166;
+      margin-top: 3px;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    /* 画面中央オーバーレイ（スタート・ゲームオーバー・クリア） */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 8, 22, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .title-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .overlay h1 {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 50%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 24px rgba(56, 189, 248, 0.35);
+    }
+
+    .overlay.gameover h1 {
+      background: linear-gradient(135deg, #ff758c 0%, #ff1e56 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .overlay.gameclear h1 {
+      background: linear-gradient(135deg, #fde047 0%, #34d399 55%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .overlay p {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #cbd5e1;
+      max-width: 340px;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      pointer-events: auto;
+      cursor: pointer;
       border: none;
       border-radius: 999px;
-      cursor: pointer;
+      padding: 14px 36px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #040816;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      box-shadow: 0 8px 25px rgba(52, 211, 153, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    #restart-btn:hover {
-      background: #e0e0e0;
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* WARNINGバナー */
+    #warning-banner {
+      position: absolute;
+      top: 38%;
+      left: 0;
+      width: 100%;
+      padding: 14px 0;
+      background: rgba(225, 29, 72, 0.85);
+      border-top: 2px solid #fda4af;
+      border-bottom: 2px solid #fda4af;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: #ffffff;
+      text-shadow: 0 0 12px #000;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+      animation: pulseWarn 0.45s infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 0.35; transform: scaleY(0.96); }
+      to   { opacity: 1;    transform: scaleY(1.04); }
     }
   </style>
 </head>
 <body>
-  <div id="timer">TIME: 30.0s</div>
-  <div id="extend-info">残り5秒チャンス（3倍）！+4秒まであと 100 タップ</div>
-  <div id="best-score">BEST: 0</div>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
 
-  <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
-  <div id="counter">0</div>
-  <div id="start-hint">TAP THE IMAGE TO START</div>
+    <!-- 上部ステータスUI -->
+    <div id="hud">
+      <div class="hud-top-row">
+        <div class="stat-box hp-box">
+          <div class="stat-label">
+            <span>PLAYER HP</span>
+            <span id="player-hp-text" class="stat-value">100 / 100</span>
+          </div>
+          <div class="bar-bg">
+            <div id="player-hp-bar"></div>
+          </div>
+        </div>
 
-  <div id="game-over">
-    <h2>TIME UP!</h2>
-    <p id="final-score">SCORE: 0</p>
-    <button id="restart-btn" type="button">もう一度遊ぶ</button>
+        <div class="stat-box kill-box">
+          <div class="stat-label">DESTROYED</div>
+          <div id="kill-count-text" class="stat-value">0 / 100</div>
+        </div>
+      </div>
+
+      <!-- ボス出現時のHPバー -->
+      <div id="boss-hud">
+        <div class="boss-label-row">
+          <span>⚠ BOSS CORE</span>
+          <span id="boss-hp-text">300 / 300</span>
+        </div>
+        <div class="bar-bg">
+          <div id="boss-hp-bar"></div>
+        </div>
+        <div id="boss-reinforce-info">増援残り: 30 / 30</div>
+      </div>
+    </div>
+
+    <div id="warning-banner">⚠ WARNING : BOSS APPROACHING ⚠</div>
+
+    <!-- スタート画面 -->
+    <div id="start-screen" class="overlay">
+      <div class="title-badge">VERTICAL SHOOTER</div>
+      <h1>STAR STRIKER</h1>
+      <p>
+        左右キー / マウス / 画面ドラッグで戦闘機を操作！<br>
+        ザコ敵を <strong>100体</strong> 撃破すると巨大ボスが出現。<br>
+        ボスの攻撃（100ダメージ）を回避して撃破せよ！
+      </p>
+      <button id="start-btn" class="btn">GAME START</button>
+    </div>
+
+    <!-- ゲームオーバー / クリア画面 -->
+    <div id="result-screen" class="overlay hidden">
+      <div id="result-badge" class="title-badge">MISSION RESULT</div>
+      <h1 id="result-title">GAME OVER</h1>
+      <p id="result-desc">撃破数: 0 体</p>
+      <button id="restart-btn" class="btn">もう一度遊ぶ</button>
+    </div>
   </div>
 
   <script>
-    const img = document.getElementById("dvd-img");
-    const counterEl = document.getElementById("counter");
-    const startHintEl = document.getElementById("start-hint");
-    const timerEl = document.getElementById("timer");
-    const extendInfoEl = document.getElementById("extend-info");
-    const bestScoreEl = document.getElementById("best-score");
-    const gameOverEl = document.getElementById("game-over");
-    const finalScoreEl = document.getElementById("final-score");
-    const restartBtn = document.getElementById("restart-btn");
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('game-wrapper');
 
-    const normalImage = "photo.jpg"; // 通常時の画像（画像1）
-    const rareImage = "photo2.jpg";  // 切り替え先の画像（画像2）
+      // UI要素
+      const playerHpText = document.getElementById('player-hp-text');
+      const playerHpBar = document.getElementById('player-hp-bar');
+      const killCountText = document.getElementById('kill-count-text');
+      const bossHud = document.getElementById('boss-hud');
+      const bossHpText = document.getElementById('boss-hp-text');
+      const bossHpBar = document.getElementById('boss-hp-bar');
+      const bossReinforceInfo = document.getElementById('boss-reinforce-info');
+      const warningBanner = document.getElementById('warning-banner');
 
-    const INITIAL_TIME = 30.0;
-    const DANGER_THRESHOLD = 5.0;      // 残り5秒以下で延長チャンス＆3倍発動
-    const DANGER_MULTIPLIER = 3;       // 残り5秒以下の倍率
-    const TAPS_FOR_EXTEND = 100;       // 延長に必要なタップ数
-    const EXTEND_SECONDS = 4.0;        // 延長される秒数
-    const RARE_MIN_COUNT = 70;         // 70回以上で抽選開始
-    const SWITCH_PROBABILITY = 0.05;   // 5%の確率で画像2へ切り替え
-    const REVERT_DELAY_MS = 3000;      // 3秒後に画像1へ戻す
+      const startScreen = document.getElementById('start-screen');
+      const resultScreen = document.getElementById('result-screen');
+      const resultBadge = document.getElementById('result-badge');
+      const resultTitle = document.getElementById('result-title');
+      const resultDesc = document.getElementById('result-desc');
+      const startBtn = document.getElementById('start-btn');
+      const restartBtn = document.getElementById('restart-btn');
 
-    const INITIAL_VX = 3;              // 初期の横方向速度（px/フレーム）
-    const INITIAL_VY = 2.5;            // 初期の縦方向速度（px/フレーム）
-    const MISS_TAPS_FOR_SPEEDUP = 10;  // 画像以外をタップする回数
-    const SPEED_MULTIPLIER = 1.5;      // 加速倍率
+      // 論理解像度（縦画面）
+      const GAME_W = 480;
+      const GAME_H = 820;
+      canvas.width = GAME_W;
+      canvas.height = GAME_H;
 
-    let count = 0;
-    let isSwitched = false;
-    let revertTimer = null;
-    let timeLeft = INITIAL_TIME;
-    let isRunning = false;
-    let isGameOver = false;
-    let dangerTaps = 0; // 残り5秒以下になってからのタップ回数
-    let missTaps = 0;   // 画像以外をタップした回数
-    let lastTimestamp = null;
+      // ==========================================
+      // 画像アセット読み込み（photo.jpg / photo2.jpg）
+      // ==========================================
+      const enemyImg = new Image();
+      let enemyImgLoaded = false;
+      enemyImg.onload = () => { enemyImgLoaded = true; };
+      enemyImg.onerror = () => { enemyImgLoaded = false; };
+      enemyImg.src = 'photo.jpg';
 
-    // サイト訪問時の最高記録をブラウザから読み込む
-    const STORAGE_KEY = "dvd_tap_best_score";
-    let bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
-    bestScoreEl.textContent = `BEST: ${bestScore}`;
+      const bossImg = new Image();
+      let bossImgLoaded = false;
+      bossImg.onload = () => { bossImgLoaded = true; };
+      bossImg.onerror = () => { bossImgLoaded = false; };
+      bossImg.src = 'photo2.jpg';
 
-    // 画像の移動速度
-    let x = 50;
-    let y = 50;
-    let vx = INITIAL_VX;
-    let vy = INITIAL_VY;
+      // ==========================================
+      // ゲーム定数（仕様準拠）
+      // ==========================================
+      const PLAYER_MAX_HP = 100;
+      const ENEMY_SIZE = 44;              // ザコ敵の基準サイズ
+      const ENEMY_MAX_HP = 10;            // ザコ敵HP
+      const ENEMY_CONTACT_DAMAGE = 1;     // ザコ接触ダメージ
+      const BOSS_TRIGGER_KILLS = 100;     // ボス登場に必要な撃破数
+      const BOSS_SIZE = ENEMY_SIZE * 5;   // ザコ敵の5倍サイズ (220px)
+      const BOSS_MAX_HP = 300;            // ボスHP
+      const BOSS_DAMAGE = 100;            // ボス本体＆弾のダメージ
+      const BOSS_MAX_EXTRA_ENEMIES = 30;  // ボス登場後のザコ追加上限
 
-    // 画像2から3秒後に画像1へ戻す
-    function triggerRareMode() {
-      isSwitched = true;
-      img.src = rareImage;
-      document.body.classList.add("rainbow-bg");
-      counterEl.classList.add("switched");
+      // ==========================================
+      // ゲーム状態変数
+      // ==========================================
+      let gameState = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER' | 'CLEAR'
+      let lastTime = 0;
+      let screenShake = 0;
+      let warningTimer = 0;
 
-      if (revertTimer) {
-        clearTimeout(revertTimer);
-      }
+      // プレイヤー状態
+      const player = {
+        x: GAME_W / 2,
+        y: GAME_H - 95,
+        width: 46,
+        height: 54,
+        hitRadius: 14,
+        speed: 380,
+        hp: PLAYER_MAX_HP,
+        invulnTimer: 0,
+        fireCooldown: 0,
+        fireInterval: 0.11, // 自動連射間隔
+        tilt: 0,            // 左右移動時の傾き演出
+        prevX: GAME_W / 2
+      };
 
-      revertTimer = setTimeout(() => {
-        img.src = normalImage;
-        document.body.classList.remove("rainbow-bg");
-        counterEl.classList.remove("switched");
-        isSwitched = false;
-        revertTimer = null;
-      }, REVERT_DELAY_MS);
-    }
+      // エンティティ配列
+      let bullets = [];
+      let enemies = [];
+      let bossBullets = [];
+      let explosions = [];
+      let particles = [];
+      let hitFlashes = [];
 
-    // タイマー表示更新
-    function renderTimer() {
-      timerEl.textContent = `TIME: ${Math.max(0, timeLeft).toFixed(1)}s`;
+      // 進行カウント
+      let killCount = 0;
+      let enemySpawnTimer = 0;
+      let bossSpawned = false;
+      let bossExtraSpawnedCount = 0;
+      let boss = null;
 
-      if (timeLeft <= DANGER_THRESHOLD && !isGameOver) {
-        timerEl.classList.add("danger");
-        extendInfoEl.style.display = "block";
-        const remain = Math.max(0, TAPS_FOR_EXTEND - dangerTaps);
-        extendInfoEl.textContent = `残り5秒チャンス（3倍）！+4秒まであと ${remain} タップ`;
-      } else {
-        timerEl.classList.remove("danger");
-        extendInfoEl.style.display = "none";
-      }
-    }
+      // 背景用データ（星・流れ星・星雲・グリッド）
+      const stars = [];
+      const shootingStars = [];
+      let gridOffsetY = 0;
 
-    // ゲーム終了処理
-    function finishGame() {
-      isRunning = false;
-      isGameOver = true;
-      timeLeft = 0;
-      renderTimer();
-      finalScoreEl.textContent = `SCORE: ${count}`;
-      gameOverEl.style.display = "flex";
-    }
-
-    // リセット処理
-    function resetGame() {
-      if (revertTimer) {
-        clearTimeout(revertTimer);
-        revertTimer = null;
-      }
-
-      count = 0;
-      isSwitched = false;
-      timeLeft = INITIAL_TIME;
-      isRunning = false;
-      isGameOver = false;
-      dangerTaps = 0;
-      missTaps = 0;
-      lastTimestamp = null;
-
-      vx = INITIAL_VX;
-      vy = INITIAL_VY;
-
-      img.src = normalImage;
-      document.body.classList.remove("rainbow-bg");
-      counterEl.textContent = "0";
-      counterEl.classList.remove("switched");
-      startHintEl.style.display = "block";
-      gameOverEl.style.display = "none";
-      renderTimer();
-    }
-
-    restartBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      resetGame();
-    });
-
-    // 画像をタップ・クリックしたときだけ開始＆カウント
-    img.addEventListener("pointerdown", (e) => {
-      e.stopPropagation(); // document側の「画像以外タップ」へ流れないようにする
-      if (isGameOver) return;
-
-      // 最初のタップでカウントダウン開始
-      if (!isRunning) {
-        isRunning = true;
-        lastTimestamp = performance.now();
-        startHintEl.style.display = "none";
-      }
-
-      const isDangerZone = timeLeft <= DANGER_THRESHOLD;
-      const gain = isDangerZone ? DANGER_MULTIPLIER : 1;
-
-      count += gain;
-      counterEl.textContent = count;
-
-      // 最高記録を更新したら保存して右上に反映
-      if (count > bestScore) {
-        bestScore = count;
-        bestScoreEl.textContent = `BEST: ${bestScore}`;
-        localStorage.setItem(STORAGE_KEY, String(bestScore));
-      }
-
-      // 70回以上、1タップごとに5%（0.05）の確率で画像2に切り替え＆背景カラフル化
-      if (!isSwitched && count >= RARE_MIN_COUNT && Math.random() < SWITCH_PROBABILITY) {
-        triggerRareMode();
-      }
-
-      // 残り5秒以下なら3倍カウントに加えて延長用タップ（100回で+4秒）を計測
-      if (isDangerZone) {
-        dangerTaps += 1;
-        if (dangerTaps >= TAPS_FOR_EXTEND) {
-          timeLeft += EXTEND_SECONDS;
-          dangerTaps = 0; // 次の延長に向けてリセット
+      function initBackground() {
+        stars.length = 0;
+        for (let i = 0; i < 85; i++) {
+          const layer = i < 45 ? 1 : i < 70 ? 2 : 3;
+          stars.push({
+            x: Math.random() * GAME_W,
+            y: Math.random() * GAME_H,
+            size: layer === 1 ? 1.1 : layer === 2 ? 1.8 : 2.6,
+            speed: layer === 1 ? 35 : layer === 2 ? 80 : 150,
+            alpha: 0.35 + Math.random() * 0.65,
+            color: layer === 3 ? '#93c5fd' : '#ffffff'
+          });
         }
-        renderTimer();
       }
-    });
+      initBackground();
 
-    // 画像以外をタップしたとき、10回ごとに移動スピードを1.5倍にする
-    document.addEventListener("pointerdown", (e) => {
-      if (!isRunning || isGameOver) return;
-      if (e.target.closest("#dvd-img") || e.target.closest("#game-over")) return;
+      // ==========================================
+      // 入力管理（キーボード・マウス・タッチ）
+      // ==========================================
+      const keys = { left: false, right: false, shoot: false };
+      let pointerActive = false;
+      let pointerTargetX = null;
 
-      missTaps += 1;
-      if (missTaps % MISS_TAPS_FOR_SPEEDUP === 0) {
-        vx *= SPEED_MULTIPLIER;
-        vy *= SPEED_MULTIPLIER;
-      }
-    });
-
-    // 画像のアニメーション＆タイマー更新処理
-    let animationStarted = false;
-
-    function update(now) {
-      // タイマー経過の計算
-      if (isRunning && !isGameOver) {
-        if (lastTimestamp !== null) {
-          const deltaSec = (now - lastTimestamp) / 1000;
-          timeLeft -= deltaSec;
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+        if (e.key === ' ') {
+          keys.shoot = true;
+          if (gameState === 'PLAYING') firePlayerBullet(true);
         }
-        lastTimestamp = now;
+      });
 
-        if (timeLeft <= 0) {
-          finishGame();
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+        if (e.key === ' ') keys.shoot = false;
+      });
+
+      function clientToGameX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = GAME_W / rect.width;
+        return (clientX - rect.left) * scaleX;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        pointerActive = true;
+        pointerTargetX = clientToGameX(e.clientX);
+        if (gameState === 'PLAYING') {
+          firePlayerBullet(true);
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!pointerActive && e.pointerType !== 'mouse') return;
+        if (e.pointerType === 'mouse' && gameState === 'PLAYING') {
+          pointerTargetX = clientToGameX(e.clientX);
+        } else if (pointerActive) {
+          pointerTargetX = clientToGameX(e.clientX);
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        pointerActive = false;
+      });
+
+      // ==========================================
+      // リセット＆ゲーム開始処理
+      // ==========================================
+      function resetGame() {
+        player.x = GAME_W / 2;
+        player.prevX = player.x;
+        player.y = GAME_H - 95;
+        player.hp = PLAYER_MAX_HP;
+        player.invulnTimer = 0;
+        player.fireCooldown = 0;
+        player.tilt = 0;
+
+        bullets = [];
+        enemies = [];
+        bossBullets = [];
+        explosions = [];
+        particles = [];
+        hitFlashes = [];
+
+        killCount = 0;
+        enemySpawnTimer = 0.2;
+        bossSpawned = false;
+        bossExtraSpawnedCount = 0;
+        boss = null;
+        screenShake = 0;
+        warningTimer = 0;
+        pointerTargetX = null;
+
+        warningBanner.style.display = 'none';
+        bossHud.classList.remove('active');
+        updateHUD();
+      }
+
+      function startGame() {
+        resetGame();
+        startScreen.classList.add('hidden');
+        resultScreen.classList.add('hidden');
+        gameState = 'PLAYING';
+      }
+
+      function endGame(isClear) {
+        gameState = isClear ? 'CLEAR' : 'GAMEOVER';
+        warningBanner.style.display = 'none';
+        resultScreen.classList.remove('hidden', 'gameover', 'gameclear');
+
+        if (isClear) {
+          resultScreen.classList.add('gameclear');
+          resultBadge.textContent = 'CONGRATULATIONS!';
+          resultTitle.textContent = 'GAME CLEAR';
+          resultDesc.innerHTML = `ボス撃破成功！<br>総ザコ撃破数: <strong>${killCount}</strong> 体 / 残りHP: <strong>${player.hp}</strong>`;
         } else {
-          renderTimer();
+          resultScreen.classList.add('gameover');
+          resultBadge.textContent = 'SHIP DESTROYED';
+          resultTitle.textContent = 'GAME OVER';
+          resultDesc.innerHTML = `自機が撃墜されました…<br>ザコ撃破数: <strong>${killCount}</strong> 体`;
         }
       }
 
-      // 画像の移動
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const rect = img.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
 
-      x += vx;
-      y += vy;
+      // ==========================================
+      // HUD更新
+      // ==========================================
+      function updateHUD() {
+        const clampedHp = Math.max(0, player.hp);
+        playerHpText.textContent = `${clampedHp} / ${PLAYER_MAX_HP}`;
+        const hpPct = (clampedHp / PLAYER_MAX_HP) * 100;
+        playerHpBar.style.width = `${hpPct}%`;
 
-      if (x <= 0) {
-        x = 0;
-        vx = Math.abs(vx);
-      } else if (x + w >= vw) {
-        x = vw - w;
-        vx = -Math.abs(vx);
+        if (hpPct <= 25) {
+          playerHpBar.style.background = 'linear-gradient(90deg, #ff0844, #ff5e62)';
+        } else if (hpPct <= 50) {
+          playerHpBar.style.background = 'linear-gradient(90deg, #f7971e, #ffd200)';
+        } else {
+          playerHpBar.style.background = 'linear-gradient(90deg, #00f2fe, #38ef7d)';
+        }
+
+        const displayKills = bossSpawned ? `${killCount}` : `${Math.min(killCount, BOSS_TRIGGER_KILLS)} / ${BOSS_TRIGGER_KILLS}`;
+        killCountText.textContent = displayKills;
+
+        if (bossSpawned && boss) {
+          bossHud.classList.add('active');
+          const bHp = Math.max(0, boss.hp);
+          bossHpText.textContent = `${bHp} / ${BOSS_MAX_HP}`;
+          bossHpBar.style.width = `${(bHp / BOSS_MAX_HP) * 100}%`;
+          const remainExtra = Math.max(0, BOSS_MAX_EXTRA_ENEMIES - bossExtraSpawnedCount);
+          bossReinforceInfo.textContent = `ボス戦ザコ増援残り: ${remainExtra} / ${BOSS_MAX_EXTRA_ENEMIES} 体`;
+        }
       }
 
-      if (y <= 0) {
-        y = 0;
-        vy = Math.abs(vy);
-      } else if (y + h >= vh) {
-        y = vh - h;
-        vy = -Math.abs(vy);
+      // ==========================================
+      // 弾の発射（自機）
+      // ==========================================
+      function firePlayerBullet(force = false) {
+        if (!force && player.fireCooldown > 0) return;
+        if (force && player.fireCooldown > 0.05) return;
+
+        player.fireCooldown = player.fireInterval;
+        bullets.push({
+          x: player.x,
+          y: player.y - player.height * 0.52,
+          vy: -760,
+          radius: 5,
+          damage: 1
+        });
       }
 
-      img.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      requestAnimationFrame(update);
-    }
+      // ==========================================
+      // ザコ敵の生成
+      // ==========================================
+      function spawnEnemy() {
+        // ボス登場後は最大30体まで制限
+        if (bossSpawned) {
+          if (bossExtraSpawnedCount >= BOSS_MAX_EXTRA_ENEMIES) return;
+          bossExtraSpawnedCount++;
+          updateHUD();
+        }
 
-    function startAnimationOnce() {
-      if (!animationStarted) {
-        animationStarted = true;
-        requestAnimationFrame(update);
+        const margin = ENEMY_SIZE * 0.7;
+        const x = margin + Math.random() * (GAME_W - margin * 2);
+        const speed = 135 + Math.random() * 95 + Math.min(killCount * 0.4, 55);
+
+        enemies.push({
+          x,
+          y: -ENEMY_SIZE,
+          size: ENEMY_SIZE,
+          radius: ENEMY_SIZE * 0.46,
+          vy: speed,
+          vx: (Math.random() - 0.5) * 45,
+          hp: ENEMY_MAX_HP,
+          maxHp: ENEMY_MAX_HP,
+          hitFlash: 0,
+          wobblePhase: Math.random() * Math.PI * 2
+        });
       }
-    }
 
-    img.addEventListener("load", startAnimationOnce);
-    if (img.complete) {
-      startAnimationOnce();
-    }
-  </script>
-</body>
-</html>
+      // ==========================================
+      // ボスの生成（ザコ100体撃破時）
+      // ==========================================
+      function spawnBoss() {
+        bossSpawned = true;
+        warningTimer = 2.4;
+        warningBanner.style.display = 'block';
+        screenShake = 14;
+
+        boss = {
+          x: GAME_W / 2,
+          y: -BOSS_SIZE * 0.65,
+          targetY: 165,
+          size: BOSS_SIZE,
+          hitRadius: BOSS_SIZE * 0.43,
+          hp: BOSS_MAX_HP,
+          maxHp: BOSS_MAX_HP,
+          vx: 58, // 遅めの移動速度
+          movePhase: 0,
+          hitFlash: 0,
+          attackTimer: 2.2,
+          attackPattern: 0
+        };
+
+        updateHUD();
+      }
+
+      // ==========================================
+      // 爆発エフェクト＆ヒット火花
+      // ==========================================
+      function createExplosion(x, y, scale = 1.0, isBoss = false) {
+        // 衝撃波リング＆コアフラッシュ
+        explosions.push({
+          x,
+          y,
+          radius: 6 * scale,
+          maxRadius: (isBoss ? 150 : 48) * scale,
+          alpha: 1,
+          life: 0,
+          maxLife: isBoss ? 0.85 : 0.42,
+          isBoss
+        });
+
+        // 飛び散る火花＆煙パーティクル
+        const count = isBoss ? 65 : 22;
+        const colors = ['#ffffff', '#fef08a', '#fb923c', '#f43f5e', '#38bdf8'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (60 + Math.random() * 240) * (isBoss ? 1.4 : 1);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: (2.5 + Math.random() * 4.5) * (isBoss ? 1.5 : 1),
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            life: 0,
+            maxLife: 0.35 + Math.random() * (isBoss ? 0.7 : 0.35),
+            drag: 0.94
+          });
+        }
+
+        screenShake = Math.max(screenShake, isBoss ? 22 : 5);
+      }
+
+      function createHitSpark(x, y) {
+        hitFlashes.push({ x, y, life: 0, maxLife: 0.12 });
+        for (let i = 0; i < 5; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 50 + Math.random() * 110;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 2.2,
+            color: '#7dd3fc',
+            alpha: 1,
+            life: 0,
+            maxLife: 0.18,
+            drag: 0.9
+          });
+        }
+      }
+
+      // ==========================================
+      // ダメージ処理（自機）
+      // ==========================================
+      function damagePlayer(amount) {
+        if (player.invulnTimer > 0 || gameState !== 'PLAYING') return;
+
+        player.hp = Math.max(0, player.hp - amount);
+        player.invulnTimer = amount >= 100 ? 1.0 : 0.45; // 連続ヒット防止の無敵時間
+        screenShake = Math.max(screenShake, amount >= 100 ? 20 : 8);
+        createExplosion(player.x, player.y, amount >= 100 ? 1.4 : 0.65, false);
+        updateHUD();
+
+        if (player.hp <= 0) {
+          endGame(false);
+        }
+      }
+
+      // ==========================================
+      // メイン更新処理
+      // ==========================================
+      function update(dt) {
+        // 背景スクロール（常に動作）
+        updateBackground(dt);
+
+        if (screenShake > 0) {
+          screenShake = Math.max(0, screenShake - dt * 45);
+        }
+
+        if (gameState !== 'PLAYING') {
+          updateEffects(dt);
+          return;
+        }
+
+        if (warningTimer > 0) {
+          warningTimer -= dt;
+          if (warningTimer <= 0) {
+            warningBanner.style.display = 'none';
+          }
+        }
+
+        // 1. プレイヤー移動
+        player.prevX = player.x;
+        let moveDir = 0;
+        if (keys.left) moveDir -= 1;
+        if (keys.right) moveDir += 1;
+
+        if (moveDir !== 0) {
+          pointerTargetX = null;
+          player.x += moveDir * player.speed * dt;
+        } else if (pointerTargetX !== null) {
+          const diff = pointerTargetX - player.x;
+          player.x += diff * Math.min(1, dt * 18);
+        }
+
+        const halfW = player.width * 0.55;
+        player.x = Math.
