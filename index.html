@@ -15,6 +15,7 @@
       height: 100%;
       overflow: hidden;
       background-color: #000;
+      font-family: sans-serif;
     }
     #dvd-img {
       position: absolute;
@@ -23,15 +24,40 @@
       width: 160px; /* 画像サイズに合わせて調整 */
       height: auto;
       user-select: none;
-      pointer-events: none;
+      -webkit-user-drag: none;
+      cursor: pointer;
+      z-index: 2;
+    }
+    #counter {
+      position: fixed;
+      top: 62%; /* 画面中央のやや下（50%がど真ん中なので数値で高さ調整可） */
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 32px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      user-select: none;
+      pointer-events: none; /* カウンター文字がタップの邪魔をしないようにする */
+      z-index: 1;
     }
   </style>
 </head>
 <body>
   <img id="dvd-img" src="photo.jpg" alt="DVDロゴ" />
+  <div id="counter">0</div>
 
   <script>
     const img = document.getElementById("dvd-img");
+    const counterEl = document.getElementById("counter");
+
+    let count = 0;
+
+    // 画像をタップ・クリックしたときの処理
+    img.addEventListener("pointerdown", () => {
+      count += 1;
+      counterEl.textContent = count;
+    });
 
     let x = 50;
     let y = 50;
